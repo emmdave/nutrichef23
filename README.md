@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NutriChef
 
-## Getting Started
+Lagos food app: customers order from verified home chefs and Fruit & Blend vendors, riders
+deliver, and licensed dietitians consult by chat. This repository replaces the earlier Base44
+build with a Next.js app on Supabase.
 
-First, run the development server:
+## Stack
+
+- **Next.js 16** (App Router, TypeScript, Tailwind CSS 4), hosted on Vercel.
+- **Supabase**: Postgres with row-level security, Auth, Storage. Project ref `lkxpbjbccjfavatngbgu` (eu-west-1).
+- **lucide-react** icons, Plus Jakarta Sans. Design tokens live in `src/app/globals.css`.
+- Later phases: Monnify for payments (with webhook), the Claude API for Nutri and meal plans.
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # fill in the publishable key (and the secret key for server code)
+npm run dev                   # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`npm run build` and `npm run lint` must pass before merging.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Layout
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Path | What it is |
+| --- | --- |
+| `src/app/` | Pages (App Router). |
+| `src/proxy.ts` | Refreshes the Supabase sign-in cookie on each request (Next.js 16 replaced `middleware.ts` with `proxy.ts`). |
+| `src/lib/supabase/client.ts` | Supabase client for Client Components (acts as the signed-in user). |
+| `src/lib/supabase/server.ts` | Supabase client for Server Components and Server Actions (acts as the signed-in user). |
+| `src/lib/supabase/admin.ts` | Service-role client. Bypasses row-level security: server code only, after checking who is asking. |
+| `src/lib/supabase/database.types.ts` | Types generated from the database. Regenerate after every migration. |
+| `supabase/migrations/` | The database schema, in order. |
+| `supabase/tests/rls_check.sql` | Access-rule check (see below). |
 
-## Learn More
+## Database rules
 
-To learn more about Next.js, take a look at the following resources:
+The schema follows three rules:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. **Every table has row-level security**, and the browser roles (`anon`, `authenticated`) get no
+   privileges by default. Each table grants exactly the columns people may change.
+2. **Status, money, verification and rating fields are never written from the browser.** Checkout,
+   payments, dispatch, payouts and application approval run in server code with the service-role key.
+3. **Health data is private to its owner.** `health_profiles`, `food_scans`, `meal_plans`,
+   `patient_notes` and `assistant_messages` are not readable by any admin. A patient sees only the
+   shared parts of a dietitian's note, through `my_dietitian_recommendations()`. Riders and vendors
+   can never read the 4-digit delivery code (`order_delivery_codes`).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Roles live in `user_roles` (customer, chef, fruit_and_blend, rider, dietitian, admin). Admins also
+have a sub-role (super_admin, operations, verification, finance, support) that decides what they see.
 
-## Deploy on Vercel
+### Changing the schema
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Add a new file to `supabase/migrations/` (never edit one that has been applied), apply it, then
+regenerate `database.types.ts`. New tables get no browser privileges until you grant them.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Access-rule check
+
+`supabase/tests/rls_check.sql` creates throwaway users (customer, chef, rider, dietitian, stranger,
+operations admin, verification admin, visitor), acts as each, and checks 39 things they must or must
+not be able to do. It runs in one transaction and always ends with an error so everything is rolled
+back: the message `RLS CHECK PASSED (39 checks)` means success. Run it in the Supabase SQL editor
+after any change to policies or grants.
+
+## Build phases
+
+1. Set up: repo, app skeleton, design tokens. **(this PR)**
+2. Database: tables, row-level security, storage buckets, access-rule check. **(this PR)**
+3. Sign-in and customer app: onboarding, Home, storefronts, cart, checkout, tracking, dietitian booking, profile.
+4. Server logic: checkout, Monnify with webhook, rider dispatch, earnings release, payouts, chat moderation, application review.
+5. Partner dashboards: chef, Fruit & Blend vendor, rider, dietitian.
+6. Admin, split by sub-role.
+7. Nutri on the Claude API, with the daily limit and health questions routed to a dietitian.
+8. Switch-over: legal pages, live Monnify keys, invite users, copy reference data and photos, one real end-to-end order.

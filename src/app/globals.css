@@ -1,26 +1,29 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* NutriChef design system (from the design canvas). */
+@theme {
+  --color-primary: #145c3e;
+  --color-primary-foreground: #ffffff;
+  --color-ink: #10231b;
+  --color-background: #f6f5f1;
+  --color-card: #ffffff;
+  --color-border: #e6e4de;
+  --color-muted: #5e6b64;
+  --color-mint: #e3efe8;
+  --color-bright-green: #6fcf97;
+  --color-orange: #ea580c;
+  --color-orange-soft: #fff4e5;
+  --color-danger: #b42318;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --radius-input: 12px;
+  --radius-card: 16px;
+  --radius-card-lg: 18px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-background);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
 }
