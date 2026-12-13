@@ -129,6 +129,19 @@ begin
     update public.orders set total = 1 where id = v_order;
   exception when others then failed := true; end;
   if not failed then raise exception 'FAIL: chef changed an order total'; end if;
+  -- Role switching (lib/auth/actions.ts switchRole): a chef reads their roles and can move
+  -- between the chef and customer apps; the last-used role is kept on the profile.
+  select count(*) into n from public.user_roles where user_id = u_chef; checks := checks + 1;
+  if n <> 2 then raise exception 'FAIL: chef should read their own two roles (customer, chef), got %', n; end if;
+  update public.profiles set active_role = 'chef' where id = u_chef;
+  get diagnostics n = row_count; checks := checks + 1;
+  if n <> 1 then raise exception 'FAIL: chef could not switch to the chef app'; end if;
+  update public.profiles set active_role = 'customer' where id = u_chef;
+  get diagnostics n = row_count; checks := checks + 1;
+  if n <> 1 then raise exception 'FAIL: chef could not switch back to the customer app'; end if;
+  update public.profiles set active_role = 'chef' where id = u_rider;
+  get diagnostics n = row_count; checks := checks + 1;
+  if n <> 0 then raise exception 'FAIL: chef changed another person''s last-used role'; end if;
   reset role;
 
   -- Rider ------------------------------------------------------------------------

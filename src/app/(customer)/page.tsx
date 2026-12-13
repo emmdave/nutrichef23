@@ -1,14 +1,27 @@
 import { Suspense } from "react";
 import { ChefHat, Salad, Stethoscope } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getSession } from "@/lib/auth/session";
+import { RoleScreen } from "@/components/auth/role-screen";
+import { displayName } from "@/components/auth/account-card";
 
-// Temporary home screen for the foundation phase: proves the app reads from the new
-// database through row-level security. The real Home screen is ported in phase 3.
+// Temporary home screen: proves sign-in and the database work. The real Home screen is a later task.
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-md flex-1 px-5 py-8">
+    <RoleScreen role="customer">
+      <HomeBody />
+    </RoleScreen>
+  );
+}
+
+async function HomeBody() {
+  const session = await getSession();
+  const name = session ? displayName(session).split(" ")[0] : null;
+  return (
+    <main className="flex-1 px-5 py-8">
       <p className="text-sm font-medium text-muted">NutriChef</p>
-      <h1 className="mt-1 text-2xl font-bold text-ink">Good food, made by people you can trust</h1>
+      <h1 className="mt-1 text-2xl font-bold text-ink">{name ? `Hello, ${name}` : "Welcome"}</h1>
+      <p className="mt-1 text-sm text-muted">Fresh meals, real chefs, expert nutrition.</p>
 
       <div className="mt-6 grid grid-cols-3 gap-3">
         {[
