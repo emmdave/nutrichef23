@@ -17,9 +17,10 @@ build with a Next.js app on Supabase.
 npm install
 cp .env.example .env.local   # fill in the publishable key (and the secret key for server code)
 npm run dev                   # http://localhost:3000
+npm test                      # unit tests
 ```
 
-`npm run build` and `npm run lint` must pass before merging.
+`npm run build`, `npm run lint` and `npm test` must pass before merging.
 
 ## Layout
 
@@ -33,6 +34,44 @@ npm run dev                   # http://localhost:3000
 | `src/lib/supabase/database.types.ts` | Types generated from the database. Regenerate after every migration. |
 | `supabase/migrations/` | The database schema, in order. |
 | `supabase/tests/rls_check.sql` | Access-rule check (see below). |
+
+## Sign-in and roles
+
+**One login per person.** Everyone is a customer; chef, Fruit & Blend vendor, rider and dietitian are
+added when an application is approved, and admin is granted by a super admin.
+
+| Piece | Where |
+| --- | --- |
+| Sign-in screen (6-digit code; phone, email or Google) | `src/app/(public)/sign-in/` |
+| Which methods show | `NEXT_PUBLIC_SIGN_IN_METHODS` (`email`, `phone`, `google`), read in `src/lib/auth/methods.ts` |
+| Return from Google / email link | `src/app/auth/callback/route.ts` |
+| Open the right app after sign-in | `src/app/auth/continue/route.ts` (the page they were heading to if allowed, else their last-used role) |
+| Who is signed in, and their roles | `src/lib/auth/session.ts` (`getSession`, `checkAccess`) |
+| Switch apps, sign out | `src/lib/auth/actions.ts` (`switchRole` saves the last-used role in `profiles.active_role`) |
+| Role areas, admin sections and who may open them | `src/lib/roles.ts` |
+| Bottom navigation per role, admin sidebar | `src/components/nav/` |
+
+**Guards.** `src/proxy.ts` only sends signed-out visitors to Welcome / Sign in. The real check is on the
+server in every page: wrap each page of a role's app in `<RoleScreen role="chef">` (admin pages also pass
+`adminSection`). Someone without the role sees an empty state with a way to apply or go back to the
+customer app; a professional is never sent to the customer profile. Server Actions for a role must call
+`checkAccess()` themselves, and the database rules still apply underneath.
+
+### Supabase settings for sign-in (dashboard, once)
+
+1. **Authentication > URL Configuration**: Site URL = the live app address; add
+   `http://localhost:3000/auth/callback` and `https://<live address>/auth/callback` to Redirect URLs.
+2. **Email code (launch method)**: Authentication > Emails: in both the *Confirm signup* (new people) and *Magic Link* (returning people) templates, include the code,
+   e.g. `<p>Your NutriChef code is <strong>{{ .Token }}</strong></p>`. Before launch, add your own SMTP
+   sender (Authentication > Emails > SMTP); the built-in sender allows only a few emails an hour.
+3. **Phone (later)**: Authentication > Sign In / Providers > Phone: turn on and connect an SMS provider
+   (Twilio, MessageBird, Vonage or Textlocal), then add `phone` to `NEXT_PUBLIC_SIGN_IN_METHODS`.
+4. **Google (later)**: create an OAuth client in Google Cloud, paste it in Providers > Google, then add
+   `google` to `NEXT_PUBLIC_SIGN_IN_METHODS`.
+
+### Tests
+
+`npm test` runs the unit tests (redirect safety, landing app, admin section access, phone parsing).
 
 ## Database rules
 
@@ -58,9 +97,9 @@ regenerate `database.types.ts`. New tables get no browser privileges until you g
 ### Access-rule check
 
 `supabase/tests/rls_check.sql` creates throwaway users (customer, chef, rider, dietitian, stranger,
-operations admin, verification admin, visitor), acts as each, and checks 39 things they must or must
+operations admin, verification admin, visitor), acts as each, and checks 43 things they must or must
 not be able to do. It runs in one transaction and always ends with an error so everything is rolled
-back: the message `RLS CHECK PASSED (39 checks)` means success. Run it in the Supabase SQL editor
+back: the message `RLS CHECK PASSED (43 checks)` means success. Run it in the Supabase SQL editor
 after any change to policies or grants.
 
 ## Build phases

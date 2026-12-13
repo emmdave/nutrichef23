@@ -14,6 +14,11 @@
   --color-orange: #ea580c;
   --color-orange-soft: #fff4e5;
   --color-danger: #b42318;
+  /* Dark greens: Welcome screen and the admin sidebar. */
+  --color-forest: #0f2a1f;
+  --color-forest-active: #1b4a36;
+  --color-welcome: #0f3d2a;
+  --color-welcome-card: #154f37;
 
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 
