@@ -1,5 +1,16 @@
 import Link from "next/link";
-import { Bike, ChefHat, ChevronRight, CupSoda, ShieldCheck, type LucideIcon } from "lucide-react";
+import {
+  Bell,
+  Bike,
+  CalendarCheck,
+  CalendarDays,
+  ChefHat,
+  CupSoda,
+  FileText,
+  ScanLine,
+  ShieldCheck,
+  type LucideIcon,
+} from "lucide-react";
 import { getSession } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { APPLICABLE_ROLES, APPLY_COPY, PROFESSIONAL_ROLES, type ApplicableRole } from "@/lib/roles";
@@ -7,8 +18,13 @@ import { RoleScreen } from "@/components/auth/role-screen";
 import { RoleSwitcher } from "@/components/auth/role-switcher";
 import { AccountCard } from "@/components/auth/account-card";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { Badge } from "@/components/ui/badge";
+import { SectionLabel } from "@/components/ui/card";
+import { IconTile, ListGroup, ListRow } from "@/components/ui/list";
 import { PageHeader } from "@/components/ui/page-header";
 
+// Profile (canvas: "Profile (full scroll)"). Rows for screens that don't exist yet (saved addresses,
+// payment methods, help) are left out until those screens are built.
 export default function ProfilePage() {
   return (
     <RoleScreen role="customer">
@@ -41,9 +57,9 @@ async function Profile() {
   const canApply = APPLICABLE_ROLES.filter((r) => !session.roles.includes(r));
 
   return (
-    <>
+    <main className="flex flex-1 flex-col pb-4">
       <PageHeader title="Profile" />
-      <div className="space-y-6 px-5">
+      <div className="flex flex-col gap-5 px-5">
         <AccountCard session={session} />
 
         {hasDashboards ? (
@@ -52,46 +68,80 @@ async function Profile() {
           </Section>
         ) : null}
 
+        <Section title="Account">
+          <ListGroup>
+            <ListRow href="/notifications" leading={<Tile Icon={Bell} />} title="Notifications" />
+          </ListGroup>
+        </Section>
+
+        <Section title="My health">
+          <ListGroup>
+            <ListRow href="/nutri" leading={<Tile Icon={CalendarDays} />} title="Meal plan" />
+            <ListRow href="/nutri" leading={<Tile Icon={ScanLine} />} title="Calorie scans" />
+            <ListRow href="/appointments" leading={<Tile Icon={CalendarCheck} />} title="Appointments" />
+          </ListGroup>
+        </Section>
+
         {canApply.length ? (
           <Section title="Work with NutriChef">
-            <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-card">
+            <ListGroup>
               {canApply.map((role) => {
-                const Icon = APPLY_ICONS[role];
                 const status = statusByRole.get(role);
                 return (
-                  <li key={role}>
-                    <Link
-                      href={`/apply/${APPLY_COPY[role].slug}`}
-                      className="flex min-h-14 items-center gap-3 px-4 text-sm font-medium outline-none hover:bg-background focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-                    >
-                      <span className="flex size-9 items-center justify-center rounded-input bg-orange-soft text-orange">
-                        <Icon className="size-[18px]" aria-hidden />
-                      </span>
-                      <span className="flex-1">{APPLY_COPY[role].title}</span>
-                      {status && IN_PROGRESS.has(status) ? (
-                        <span className="rounded-full bg-orange-soft px-2 py-0.5 text-xs font-semibold text-orange">Under review</span>
+                  <ListRow
+                    key={role}
+                    href={`/apply/${APPLY_COPY[role].slug}`}
+                    leading={<Tile Icon={APPLY_ICONS[role]} tone="attention" />}
+                    title={APPLY_COPY[role].title}
+                    trailing={
+                      status && IN_PROGRESS.has(status) ? (
+                        <Badge tone="attention">Under review</Badge>
                       ) : status === "draft" ? (
-                        <span className="text-xs font-semibold text-muted">Draft</span>
-                      ) : null}
-                      <ChevronRight className="size-4 text-muted" aria-hidden />
-                    </Link>
-                  </li>
+                        <span className="text-xs font-semibold">Draft</span>
+                      ) : undefined
+                    }
+                  />
                 );
               })}
-            </ul>
+            </ListGroup>
           </Section>
         ) : null}
 
-        <SignOutButton />
+        <Section title="Support & legal">
+          <ListGroup>
+            <ListRow href="/legal/privacy" leading={<Tile Icon={FileText} tone="neutral" />} title="Privacy policy" />
+            <ListRow href="/legal/terms" leading={<Tile Icon={FileText} tone="neutral" />} title="Terms & refund policy" />
+          </ListGroup>
+        </Section>
+
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-full">
+            <SignOutButton />
+          </div>
+          <Link
+            href="/profile/delete"
+            className="rounded-sm px-2 py-1 text-sm font-semibold text-danger outline-none hover:underline focus-visible:ring-2 focus-visible:ring-danger"
+          >
+            Delete account
+          </Link>
+        </div>
       </div>
-    </>
+    </main>
+  );
+}
+
+function Tile({ Icon, tone }: { Icon: LucideIcon; tone?: "attention" | "neutral" }) {
+  return (
+    <IconTile tone={tone}>
+      <Icon />
+    </IconTile>
   );
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section>
-      <h2 className="mb-2 px-1 text-xs font-semibold tracking-wide text-muted uppercase">{title}</h2>
+    <section className="flex flex-col gap-2">
+      <SectionLabel>{title}</SectionLabel>
       {children}
     </section>
   );

@@ -123,11 +123,45 @@ codes lock it. Operations or support admins (or server code) can issue a new cod
 `supabase/tests/delivery_code_check.sql` checks all of this the same way as the checkout check
 (rolled back, ends with `DELIVERY CODE CHECK PASSED (25 checks)`).
 
+### Dietitian booking, appointments and delete account
+
+`/dietitians` is step one of the canvas "Book a dietitian": goal chips (weight loss, diabetes care,
+pregnancy, sports, heart, gut) and the **verified dietitians with a current licence** who match.
+`/dietitians/<id>` is the booking screen: the dietitian card, a row of days, the open times and the
+book button. Open times come from the database function `dietitian_open_slots` (working days and
+hours, session length, booking notice, minus booked times, Lagos time); `book_consultation` checks
+the time is still free, prices it (`fee_chat`, else `fee_initial`, plus any `consultation` service
+fee in `fee_configuration`) and creates a `pending_payment` appointment, which holds the slot for 20
+minutes. Consultations are **chat only** for now, as the design says. Payment uses the same
+`PaymentProvider` as checkout (`startAppointment`); in test mode the booking is confirmed as a test
+(`is_test`, unpaid) by `confirm_appointment_payment`, which also opens the patient's chat with the
+dietitian and notifies both. Test bookings never count as "paid", so they don't give the dietitian
+access to the patient's health data (`is_dietitian_of`). No goal or note is taken at booking:
+appointment rows are readable by operations, finance and support admins, so health details belong in
+the private chat.
+
+`/appointments` (Profile > Appointments) lists consultations; `/appointments/<id>` shows one with the
+receipt, Open chat, and Cancel (up to 2 hours before; paid bookings are marked for refund).
+
+**Delete account** (`/profile/delete`, type DELETE to confirm) calls `delete_my_account()`. It refuses
+accounts with a partner or admin role (close those through support), an order on its way, or an
+upcoming consultation. Otherwise it erases the health profile, scans, meal plans, Nutri chats, patient
+notes, chats, reviews, addresses, cart, notifications and applications; past orders and
+consultations are kept for the financial records with the name, phone, address and notes removed. The
+profile is removed when nothing points at it, otherwise it is marked `deleted_at` and renamed
+"Deleted account". The Server Action then removes the person's uploaded files and their sign-in
+(soft-deleted in Supabase Auth when records are kept) and signs them out. It is logged in `audit_log`.
+
+`supabase/tests/consultation_check.sql` checks all of this the same way as the other checks
+(rolled back, ends with `CONSULTATION CHECK PASSED (36 checks)`). Open `/design/customer?screen=book`
+(and `dietitians`, `appointments`, `appointment`) in development to see the screens with sample data.
+
 ### Tests
 
 `npm test` runs the unit tests (redirect safety, landing app, admin section access, phone parsing,
-checkout totals, scheduling and address checks, order tracking steps, arrival estimate and
-delivery-code results).
+checkout totals, scheduling and address checks, order tracking steps, arrival estimate,
+delivery-code results, dietitian goal filters, consultation times and labels, cancel rules and the
+delete-account confirmation).
 
 ## Database rules
 

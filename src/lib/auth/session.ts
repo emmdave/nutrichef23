@@ -29,11 +29,13 @@ export const getSession = cache(async (): Promise<Session | null> => {
 
   const userId = claims.sub;
   const [profileResult, rolesResult] = await Promise.all([
-    supabase.from("profiles").select("full_name, active_role").eq("id", userId).maybeSingle(),
+    supabase.from("profiles").select("full_name, active_role, deleted_at").eq("id", userId).maybeSingle(),
     supabase.from("user_roles").select("role, admin_role").eq("user_id", userId),
   ]);
   if (profileResult.error) throw new Error(`Could not load profile: ${profileResult.error.message}`);
   if (rolesResult.error) throw new Error(`Could not load roles: ${rolesResult.error.message}`);
+  // A deleted account whose sign-in token hasn't expired yet counts as signed out.
+  if (profileResult.data?.deleted_at) return null;
 
   const held = rolesResult.data ?? [];
   const roles = [...new Set<AppRole>(["customer", ...held.map((r) => r.role)])];

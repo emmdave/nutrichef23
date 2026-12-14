@@ -1,7 +1,8 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Leaf, ShieldCheck, Stethoscope } from "lucide-react";
 
-export default function WelcomePage() {
+export default function WelcomePage({ searchParams }: PageProps<"/welcome">) {
   return (
     <main className="flex flex-1 flex-col bg-welcome text-white">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-6 pb-8">
@@ -11,6 +12,9 @@ export default function WelcomePage() {
           </span>
           <span className="text-lg font-bold">NutriChef</span>
         </div>
+        <Suspense fallback={null}>
+          <DeletedNotice searchParams={searchParams} />
+        </Suspense>
 
         <div aria-hidden className="relative mt-6 h-[250px] overflow-hidden rounded-card-lg bg-welcome-card">
           <span className="absolute top-[38px] left-6 size-[150px] rounded-full bg-[#e5d5c0]" />
@@ -58,5 +62,16 @@ export default function WelcomePage() {
         </div>
       </div>
     </main>
+  );
+}
+
+/** Shown once after Delete account. */
+async function DeletedNotice({ searchParams }: { searchParams: PageProps<"/welcome">["searchParams"] }) {
+  const { deleted } = await searchParams;
+  if (deleted !== "1") return null;
+  return (
+    <p role="status" className="mt-5 rounded-input bg-welcome-card px-4 py-3 text-sm text-white">
+      Your account has been deleted. Thank you for using NutriChef.
+    </p>
   );
 }
