@@ -7,6 +7,8 @@ import { HomeView } from "@/components/customer/home-view";
 import { ExploreView } from "@/components/customer/explore-view";
 import { StorefrontView, parseStorefrontTab } from "@/components/customer/storefront-view";
 import { BottomNav } from "@/components/nav/bottom-nav";
+import { CheckoutView } from "@/components/customer/checkout-view";
+import type { CheckoutData } from "@/lib/checkout/server";
 
 export const metadata: Metadata = { title: "Customer screens preview" };
 
@@ -45,6 +47,32 @@ const reviews: Review[] = [
   { id: "r1", rating: 5, comment: "The jollof tasted like a proper owambe. Arrived hot.", createdAt: "2026-12-10T13:00:00Z" },
   { id: "r2", rating: 4, comment: "Efo riro was great, a little more pepper than I like.", createdAt: "2026-12-02T18:30:00Z" },
 ];
+function checkoutSample(which: string): CheckoutData {
+  const lines = menu.slice(0, 2).map((m) => ({
+    menu_item_id: m.id,
+    quantity: 1,
+    name: m.name,
+    price: m.price,
+    calories: m.calories,
+    stock: null,
+    kitchen: { type: "chef" as const, id: amara.id, name: amara.name },
+  }));
+  const noAddress = which === "checkout-new";
+  return {
+    cart: { lines, kitchen: lines[0].kitchen, count: 2, subtotal: 9700 },
+    kitchen: { ...lines[0].kitchen, isOpen: which !== "checkout-closed", etaMins: 35 },
+    address: noAddress
+      ? null
+      : { id: "7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d", label: "Home", fullAddress: "[Street address], Lekki Phase 1", city: "Lagos", landmark: null, recipientName: "David", recipientPhone: "+2348031234567", instructions: null, isDefault: true },
+    hasAddresses: !noAddress,
+    delivery: noAddress ? null : { fee: 1000, distanceKm: null, tooFar: false },
+    serviceRule: { type: "fixed", value: 500 },
+    totals: { subtotal: 9700, delivery: noAddress ? 0 : 1000, service: 500, total: noAddress ? 10200 : 11200 },
+    payments: { available: true, provider: "test", isTest: true },
+    ordersPaused: false,
+  };
+}
+
 const dishes: DishResult[] = menu.slice(0, 3).map((m) => ({ ...m, chefId: amara.id, chefName: amara.name }));
 
 export default function CustomerPreview({ searchParams }: PageProps<"/design/customer">) {
@@ -63,7 +91,7 @@ async function Preview({ searchParams }: { searchParams: PageProps<"/design/cust
   return (
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col pb-24">
       <nav className="flex flex-wrap gap-x-3 gap-y-1 px-5 pt-3 text-xs font-bold text-primary" aria-label="Preview screens">
-        {["home", "home-empty", "explore", "dishes", "store", "store-cart", "store-other", "about", "reviews"].map((s) => (
+        {["home", "home-empty", "explore", "dishes", "store", "store-cart", "store-other", "about", "reviews", "checkout", "checkout-new", "checkout-closed"].map((s) => (
           <Link key={s} href={`/design/customer?screen=${s}`} className={s === which ? "underline" : ""}>
             {s}
           </Link>
@@ -82,6 +110,8 @@ async function Preview({ searchParams }: { searchParams: PageProps<"/design/cust
           />
           <BottomNav app="customer" />
         </>
+      ) : which.startsWith("checkout") ? (
+        <CheckoutView data={checkoutSample(which)} checkoutReference="00000000-0000-4000-8000-000000000000" schedule={{ min: "2026-12-14T15:15", max: "2026-12-21T14:20" }} />
       ) : which === "explore" ? (
         <ExploreView tab="chefs" q="" cuisines={["Grills", "Healthy", "Nigerian"]} chefs={[amara, zainab, tunde]} dishes={[]} />
       ) : which === "dishes" ? (

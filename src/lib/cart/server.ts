@@ -9,7 +9,14 @@ import { parseCart, type CartLine } from "./core";
 type Client = SupabaseClient<Database>;
 
 export type Kitchen = { type: "chef" | "fruit_and_blend"; id: string; name: string };
-export type ResolvedLine = CartLine & { price: number; kitchen: Kitchen };
+export type ResolvedLine = CartLine & {
+  name: string;
+  price: number;
+  calories: number | null;
+  /** Most that can be ordered now: stock left (null = no limit). */
+  stock: number | null;
+  kitchen: Kitchen;
+};
 export type Cart = { lines: ResolvedLine[]; kitchen: Kitchen | null; count: number; subtotal: number };
 
 /** The stored lines, as saved. Missing cart = empty. */
@@ -28,7 +35,7 @@ export async function resolveLines(supabase: Client, lines: CartLine[]): Promise
   const { data, error } = await supabase
     .from("menu_items")
     .select(
-      "id, price, is_available, stock_quantity, chef_profiles(id, full_name, verification_status), vendor_profiles(id, business_name, verification_status)",
+      "id, name, price, calories, is_available, stock_quantity, chef_profiles(id, full_name, verification_status), vendor_profiles(id, business_name, verification_status)",
     )
     .in("id", lines.map((l) => l.menu_item_id));
   if (error) throw new Error(`Could not load cart dishes: ${error.message}`);
@@ -44,7 +51,14 @@ export async function resolveLines(supabase: Client, lines: CartLine[]): Promise
     if (chef?.verification_status === "verified") kitchen = { type: "chef", id: chef.id, name: chefDisplayName(chef.full_name) };
     else if (vendor?.verification_status === "verified") kitchen = { type: "fruit_and_blend", id: vendor.id, name: vendor.business_name };
     if (!kitchen) continue;
-    out.push({ ...line, price: Number(row.price), kitchen });
+    out.push({
+      ...line,
+      name: row.name,
+      price: Number(row.price),
+      calories: row.calories === null ? null : Number(row.calories),
+      stock: row.stock_quantity,
+      kitchen,
+    });
   }
   return out;
 }
