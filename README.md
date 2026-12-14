@@ -252,6 +252,37 @@ active trip with the 3-step bar and code entry, and Earnings with the "Delivered
 `supabase/tests/rider_app_check.sql` checks this (rolled back, ends with
 `RIDER APP CHECK PASSED (51 checks)`). `/design/rider` previews every screen in development.
 
+### Fruit & Blend
+
+Customers: `/fruit-and-blend` lists verified shops (open ones first), `/fruit-and-blend/[id]` is a
+shop (build-your-own card, category chips, 2-column product grid, "View cart" bar) and
+`/fruit-and-blend/[id]/blend` builds a custom blend. Vendors: `/vendor` (Today), `/vendor/orders`,
+`/vendor/products` (Ingredients / Blends & bowls), `/vendor/earnings` and `/vendor/account`, with inner
+screens for ingredients, products, build your own, hours and documents.
+
+- **Stock is by ingredient.** `vendor_ingredients` holds each shop's stock (unit, warning level,
+  full level, portion, build-your-own extra price and calories). `menu_item_ingredients` says how much
+  of each one a product uses. Triggers keep `menu_items.ingredients_short` true while any linked
+  ingredient can't cover one more, and the shop page and checkout leave those products out, so a blend
+  hides when an ingredient runs out and comes back on restock. The − / + buttons call
+  `vendor_adjust_stock`, which adds or subtracts, so they never overwrite what an order just took.
+- **Build your own.** On when `vendor_profiles.custom_blend_price` is set. A blend is 1 base, 1 to 4
+  fruits and at most 1 boost from the same shop's in-stock build-your-own ingredients; price is the
+  base price plus each ingredient's extra. The cart keeps only the ids; `place_order` re-checks and
+  prices it and writes the detail ("Milk, Mango, Oats, no added sugar") onto the order line.
+- **Orders.** One shop per cart, as with chefs. `place_order` refuses a cart that needs more of an
+  ingredient than the shop has (`ingredients_short`); payment (`confirm_order_payment`) takes the
+  ingredients, recorded in `order_ingredient_use` so a decline (`vendor_respond_to_order`) puts them
+  back exactly once. `vendor_mark_ready` opens the delivery request from the shop's pickup point and
+  rider dispatch takes over. Vendors see the same New · Preparing · Ready · Done flow as chefs.
+- **Commission is a setting.** `commission_rates` row `fruit_and_blend` (10%, `confirmed = false`)
+  works like the chef rate; the ledger trigger writes the vendor's earnings on delivery.
+- **Only verified shops show**, and nobody can verify their own shop (same rules as chefs).
+
+`supabase/tests/fruit_and_blend_check.sql` checks this (rolled back, ends with
+`FRUIT AND BLEND CHECK PASSED (46 checks)`). `/design/vendor` previews the customer shop and every
+vendor screen in development.
+
 ### Tests
 
 `npm test` runs the unit tests (redirect safety, landing app, admin section access, phone parsing,
@@ -259,7 +290,7 @@ checkout totals, scheduling and address checks, order tracking steps, arrival es
 delivery-code results, dietitian goal filters, consultation times and labels, cancel rules and the
 delete-account confirmation, onboarding and partner application checks, chef order timing, earnings,
 document expiry, opening hours and dish checks, rider offer countdown, trip steps, rider pay, hours
-online and weekly totals).
+online and weekly totals, custom blends and blend cart lines, stock levels and the vendor forms).
 
 ## Database rules
 

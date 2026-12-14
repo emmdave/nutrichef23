@@ -91,20 +91,33 @@ export function NewOrderActions({ orderId, amount, kind = "chef" }: { orderId: s
 }
 
 /** "Mark as ready for pickup". */
-export function MarkReadyButton({ orderId, emphasis, kind = "chef", label = "Mark as ready for pickup" }: { orderId: string; emphasis: boolean; kind?: KitchenKind; label?: string }) {
+export function MarkReadyButton({
+  orderId,
+  emphasis,
+  kind = "chef",
+  label = "Mark as ready for pickup",
+  compact = false,
+}: {
+  orderId: string;
+  emphasis: boolean;
+  kind?: KitchenKind;
+  label?: string;
+  /** A small button beside the order (vendor Today queue) rather than full width. */
+  compact?: boolean;
+}) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
-    <div className="flex flex-col gap-2">
-      {error ? (
+    <div className={compact ? "flex shrink-0 flex-col items-end gap-1" : "flex flex-col gap-2"}>
+      {error && !compact ? (
         <Banner tone="danger" role="alert">
           {error}
         </Banner>
       ) : null}
       <Button
         variant={emphasis ? "primary" : "secondary"}
-        size="lg"
-        block
+        size={compact ? "md" : "lg"}
+        block={!compact}
         loading={pending}
         onClick={() =>
           start(async () => {
@@ -116,6 +129,11 @@ export function MarkReadyButton({ orderId, emphasis, kind = "chef", label = "Mar
       >
         {label}
       </Button>
+      {error && compact ? (
+        <p role="alert" className="max-w-40 text-right text-[11px] font-semibold text-danger">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

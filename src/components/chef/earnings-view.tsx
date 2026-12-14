@@ -67,7 +67,7 @@ export function EarningsView({ earnings, now }: { earnings: Earnings; now: Date 
           </span>
         </div>
         <p id="withdraw-note" className="text-xs text-white/70">
-          Withdrawals open when card payments go live. NutriChef keeps {formatRate(rate)} of food sales; delivery and service fees aren&apos;t part of your earnings.
+          Withdrawals open when card payments go live. NutriChef keeps {formatRate(rate)} of your sales; delivery and service fees aren&apos;t part of your earnings.
         </p>
       </section>
 

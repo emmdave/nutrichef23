@@ -82,7 +82,9 @@ export function setLineQuantity(lines: CartLine[], key: string, quantity: number
 
 /** Add a custom blend (or more of the same one). */
 export function addBlendLine(lines: CartLine[], blend: BlendChoice, quantity: number): CartLine[] {
-  const line: BlendLine = { blend, quantity: Math.max(1, Math.min(MAX_QUANTITY, Math.trunc(quantity))) };
+  const choice = normaliseBlend(blend);
+  if (!choice) return lines;
+  const line: BlendLine = { blend: choice, quantity: Math.max(1, Math.min(MAX_QUANTITY, Math.trunc(quantity))) };
   const key = lineKey(line);
   const existing = lines.find((l) => lineKey(l) === key);
   if (existing) return setLineQuantity(lines, key, existing.quantity + line.quantity);

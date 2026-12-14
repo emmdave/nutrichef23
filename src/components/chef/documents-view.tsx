@@ -33,18 +33,18 @@ const TONE: Record<DocumentState, "success" | "attention" | "danger" | "neutral"
  * Upload a renewed or replacement document. Files go straight to the private documents bucket in
  * the chef's own folder; the verification team reviews them. Nobody else can open them.
  */
-export function DocumentsView({ userId, documents }: { userId: string; documents: DocumentSummary[] }) {
+export function DocumentsView({ userId, documents, role = "chef" }: { userId: string; documents: DocumentSummary[]; role?: "chef" | "fruit_and_blend" }) {
   return (
     <div className="flex flex-col gap-3.5 px-5 pb-10">
       <p className="text-sm text-muted">Only NutriChef&apos;s verification team can see these. They&apos;re never shown to customers.</p>
       {documents.map((d) => (
-        <DocumentCard key={d.def.kind} userId={userId} doc={d} />
+        <DocumentCard key={d.def.kind} userId={userId} doc={d} role={role} />
       ))}
     </div>
   );
 }
 
-function DocumentCard({ userId, doc }: { userId: string; doc: DocumentSummary }) {
+function DocumentCard({ userId, doc, role }: { userId: string; doc: DocumentSummary; role: "chef" | "fruit_and_blend" }) {
   const { def, state, note, expiresAt } = doc;
   const input = useRef<HTMLInputElement>(null);
   const [expiry, setExpiry] = useState("");
@@ -65,7 +65,7 @@ function DocumentCard({ userId, doc }: { userId: string; doc: DocumentSummary })
       const path = `${userId}/verification/${def.kind}-${crypto.randomUUID().replace(/-/g, "")}.${extensionFor(file.type)}`;
       const { error: upError } = await createClient().storage.from("private-documents").upload(path, file, { contentType: file.type, upsert: false });
       if (upError) return setError("The upload didn't finish. Check your connection and try again.");
-      const result = await addVerificationDocument({ kind: def.kind, path, name: file.name, size: file.size, type: file.type, expiresAt: def.expires ? expiry : null });
+      const result = await addVerificationDocument({ kind: def.kind, path, name: file.name, size: file.size, type: file.type, expiresAt: def.expires ? expiry : null, role });
       if (!result.ok) return setError(result.message);
       setSent(true);
     } catch {
