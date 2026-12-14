@@ -183,6 +183,11 @@ export function distanceKm(a: LatLng, b: LatLng): number {
 /** Average Lagos speeds in km/h, traffic included. A guess until real trip times exist. */
 const SPEED_KMH: Record<VehicleType, number> = { bike: 22, car: 16, bicycle: 12 };
 
+/** Minutes to ride `km` of road in Lagos traffic, at least 1. */
+export function travelMinutes(km: number, vehicle: VehicleType | null): number {
+  return Math.max(1, Math.ceil((km / SPEED_KMH[vehicle ?? "bike"]) * 60));
+}
+
 /**
  * Minutes until the rider arrives, from their last reported position. null when we can't say:
  * no position, no delivery coordinates, or the position is older than staleMins.
@@ -206,8 +211,7 @@ export function etaMinutes({
 }): number | null {
   if (!rider || !riderAt || !destination) return null;
   if (now.getTime() - riderAt.getTime() > staleMins * 60_000) return null;
-  const km = distanceKm(rider, destination) * roadMultiplier;
-  return Math.max(1, Math.ceil((km / SPEED_KMH[vehicle ?? "bike"]) * 60));
+  return travelMinutes(distanceKm(rider, destination) * roadMultiplier, vehicle);
 }
 
 /**
