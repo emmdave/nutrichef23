@@ -9,7 +9,7 @@ lucide-react; no emoji. Open `/design` in development to see every piece with ca
 | `button.tsx` | `Button`, `ButtonLink`, `IconButton`, `IconLink`, `buttonClasses` | every screen |
 | `field.tsx` | `TextField` (with `prefix`/`suffix`), `TextAreaField`, `SelectField`, `SearchField`, `inputClasses` | sign-up, settings, admin |
 | `code-input.tsx` | `CodeInput` (4 or 6 digits, paste fills all) | sign-in code, rider delivery code |
-| `controls.tsx` | `Switch`, `Checkbox`, `ChoiceCard` | menu availability, checklist, payment method |
+| `controls.tsx` | `Switch` (`onDark` on the green card), `Checkbox`, `ChoiceCard` | menu availability, checklist, payment method |
 | `card.tsx` | `Card`, `HeroCard`, `SectionLabel`, `SectionHeader` | everywhere |
 | `badge.tsx` | `Badge`, `Tag`, `CountBadge`, `NotifyDot`, `toneClasses` | order status, kcal, cart count |
 | `chip.tsx` | `Chip`, `ChipLink`, `ChipRow`, `ActionPill`, `ServiceTile` | filters, Home quick actions |

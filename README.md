@@ -183,15 +183,45 @@ Approving and creating the chef/vendor/rider/dietitian profile is the admin veri
 `supabase/tests/onboarding_check.sql` checks this (rolled back, ends with
 `ONBOARDING CHECK PASSED (18 checks)`). `/design/onboarding` previews every screen in development.
 
+### Chef dashboard
+
+`/chef` (Today), `/chef/orders`, `/chef/menu`, `/chef/earnings` and `/chef/account` follow the five
+chef screens in the canvas. Inner screens without the bottom bar: `/chef/menu/new`, `/chef/menu/[id]`,
+`/chef/account/documents` (renew or replace verification documents) and `/chef/account/hours`.
+Today and Orders refresh every 20 seconds.
+
+- **Orders.** New orders show with a countdown (`dispatch_config.chef_response_mins`, default 5;
+  nothing cancels a late order automatically yet). `chef_respond_to_order` accepts (status
+  `preparing`, ready-by time from the slowest dish's prep time) or declines with a reason (order
+  cancelled, stock put back, a paid order marked `refund_status = pending`, customer told).
+  `chef_mark_ready` moves it to `ready_for_pickup` and opens the `delivery_requests` row the rider app
+  dispatches (task 10). Both only work for the order's own chef; repeated taps are harmless.
+- **Commission is a setting.** `public.commission_rates` holds the chef rate (10%, stored with
+  `confirmed = false` until it is decided). Finance admins change it; chefs can only read it. When an
+  order is delivered, a trigger writes the chef's `ledger_entries` row: food subtotal less the rate at
+  that moment (`fee_rate` is kept on the row, so a later change never alters old earnings). Delivery
+  and service fees are not the chef's. Test orders are recorded with `is_test` and are never counted
+  as available to withdraw. The Withdraw button stays off until payouts go live.
+- **Verification documents are private.** `public.verification_documents` (one row per upload,
+  files in `private-documents` under `<user id>/verification/`) is readable only by the owner and
+  verification admins. Chefs can add a new document (status `submitted`) but can't change its status.
+  Until approval copies application documents in (task 13), the Account screen counts the documents of
+  the approved application as approved. The health certificate warns 30 days before it expires.
+- **Nobody approves themselves.** Owners can't change `verification_status` (no column grant), and a
+  trigger stops anyone, admins and server code acting for them included, changing it on their own
+  kitchen/shop/practice listing; the same goes for reviewing their own documents or their own
+  application. The approval code in task 13 should still check that the reviewer isn't the applicant.
+
+`supabase/tests/chef_dashboard_check.sql` checks this (rolled back, ends with
+`CHEF DASHBOARD CHECK PASSED (52 checks)`). `/design/chef` previews every screen in development.
+
 ### Tests
 
 `npm test` runs the unit tests (redirect safety, landing app, admin section access, phone parsing,
 checkout totals, scheduling and address checks, order tracking steps, arrival estimate,
 delivery-code results, dietitian goal filters, consultation times and labels, cancel rules and the
-delete-account confirmation, onboarding and partner application checks).
-
-checkout totals, scheduling and address checks, order tracking steps, arrival estimate and
-delivery-code results, onboarding and application checks).
+delete-account confirmation, onboarding and partner application checks, chef order timing, earnings,
+document expiry, opening hours and dish checks).
 
 ## Database rules
 

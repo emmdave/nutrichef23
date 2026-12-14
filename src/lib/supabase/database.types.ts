@@ -451,6 +451,7 @@ export type Database = {
           awarded_rating: number | null
           bio: string | null
           city: string
+          closes_at: string | null
           cover_url: string | null
           created_at: string
           cuisine: string | null
@@ -461,6 +462,8 @@ export type Database = {
           kitchen_gallery: string[]
           kitchen_name: string | null
           legacy_id: string | null
+          opening_days: string[]
+          opens_at: string | null
           pickup_address: string | null
           pickup_lat: number | null
           pickup_lng: number | null
@@ -479,6 +482,7 @@ export type Database = {
           awarded_rating?: number | null
           bio?: string | null
           city: string
+          closes_at?: string | null
           cover_url?: string | null
           created_at?: string
           cuisine?: string | null
@@ -489,6 +493,8 @@ export type Database = {
           kitchen_gallery?: string[]
           kitchen_name?: string | null
           legacy_id?: string | null
+          opening_days?: string[]
+          opens_at?: string | null
           pickup_address?: string | null
           pickup_lat?: number | null
           pickup_lng?: number | null
@@ -506,6 +512,7 @@ export type Database = {
           awarded_rating?: number | null
           bio?: string | null
           city?: string
+          closes_at?: string | null
           cover_url?: string | null
           created_at?: string
           cuisine?: string | null
@@ -516,6 +523,8 @@ export type Database = {
           kitchen_gallery?: string[]
           kitchen_name?: string | null
           legacy_id?: string | null
+          opening_days?: string[]
+          opens_at?: string | null
           pickup_address?: string | null
           pickup_lat?: number | null
           pickup_lng?: number | null
@@ -588,6 +597,39 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: true
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commission_rates: {
+        Row: {
+          confirmed: boolean
+          rate_percent: number
+          subject_type: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          confirmed?: boolean
+          rate_percent: number
+          subject_type: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          confirmed?: boolean
+          rate_percent?: number
+          subject_type?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_rates_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -994,6 +1036,7 @@ export type Database = {
         Row: {
           acceptance_window_mins: number
           auto_expand_radius: boolean
+          chef_response_mins: number
           delivery_base_fee: number
           id: boolean
           included_km: number
@@ -1011,6 +1054,7 @@ export type Database = {
         Insert: {
           acceptance_window_mins?: number
           auto_expand_radius?: boolean
+          chef_response_mins?: number
           delivery_base_fee?: number
           id?: boolean
           included_km?: number
@@ -1027,6 +1071,7 @@ export type Database = {
         Update: {
           acceptance_window_mins?: number
           auto_expand_radius?: boolean
+          chef_response_mins?: number
           delivery_base_fee?: number
           id?: boolean
           included_km?: number
@@ -1190,9 +1235,11 @@ export type Database = {
           created_at: string
           delivery_fee: number
           eligible_amount: number
+          fee_rate: number | null
           gross_amount: number
           held_amount: number
           id: string
+          is_test: boolean
           note: string | null
           paid_amount: number
           payout_reference: string | null
@@ -1212,9 +1259,11 @@ export type Database = {
           created_at?: string
           delivery_fee?: number
           eligible_amount?: number
+          fee_rate?: number | null
           gross_amount: number
           held_amount?: number
           id?: string
+          is_test?: boolean
           note?: string | null
           paid_amount?: number
           payout_reference?: string | null
@@ -1233,9 +1282,11 @@ export type Database = {
           created_at?: string
           delivery_fee?: number
           eligible_amount?: number
+          fee_rate?: number | null
           gross_amount?: number
           held_amount?: number
           id?: string
+          is_test?: boolean
           note?: string | null
           paid_amount?: number
           payout_reference?: string | null
@@ -1577,12 +1628,14 @@ export type Database = {
       }
       orders: {
         Row: {
+          accepted_at: string | null
           checkout_reference: string
           chef_profile_id: string | null
           city: string | null
           created_at: string
           customer_id: string
           customer_note: string | null
+          decline_reason: string | null
           delivery_address: string | null
           delivery_fee: number
           delivery_instructions: string | null
@@ -1594,6 +1647,7 @@ export type Database = {
           distance_km: number | null
           id: string
           is_test: boolean
+          kitchen_notified_at: string | null
           landmark: string | null
           legacy_id: string | null
           order_number: string
@@ -1605,6 +1659,8 @@ export type Database = {
           pickup_address: string | null
           provider_name: string | null
           provider_user_id: string
+          ready_at: string | null
+          ready_by: string | null
           recipient_name: string | null
           recipient_phone: string | null
           reconciliation_note: string | null
@@ -1623,12 +1679,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accepted_at?: string | null
           checkout_reference: string
           chef_profile_id?: string | null
           city?: string | null
           created_at?: string
           customer_id: string
           customer_note?: string | null
+          decline_reason?: string | null
           delivery_address?: string | null
           delivery_fee?: number
           delivery_instructions?: string | null
@@ -1640,6 +1698,7 @@ export type Database = {
           distance_km?: number | null
           id?: string
           is_test?: boolean
+          kitchen_notified_at?: string | null
           landmark?: string | null
           legacy_id?: string | null
           order_number: string
@@ -1651,6 +1710,8 @@ export type Database = {
           pickup_address?: string | null
           provider_name?: string | null
           provider_user_id: string
+          ready_at?: string | null
+          ready_by?: string | null
           recipient_name?: string | null
           recipient_phone?: string | null
           reconciliation_note?: string | null
@@ -1668,12 +1729,14 @@ export type Database = {
           vendor_type?: Database["public"]["Enums"]["vendor_type"]
         }
         Update: {
+          accepted_at?: string | null
           checkout_reference?: string
           chef_profile_id?: string | null
           city?: string | null
           created_at?: string
           customer_id?: string
           customer_note?: string | null
+          decline_reason?: string | null
           delivery_address?: string | null
           delivery_fee?: number
           delivery_instructions?: string | null
@@ -1685,6 +1748,7 @@ export type Database = {
           distance_km?: number | null
           id?: string
           is_test?: boolean
+          kitchen_notified_at?: string | null
           landmark?: string | null
           legacy_id?: string | null
           order_number?: string
@@ -1696,6 +1760,8 @@ export type Database = {
           pickup_address?: string | null
           provider_name?: string | null
           provider_user_id?: string
+          ready_at?: string | null
+          ready_by?: string | null
           recipient_name?: string | null
           recipient_phone?: string | null
           reconciliation_note?: string | null
@@ -2219,6 +2285,73 @@ export type Database = {
           },
         ]
       }
+      verification_documents: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          file_name: string | null
+          id: string
+          kind: string
+          label: string
+          path: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          role: Database["public"]["Enums"]["app_role"]
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          file_name?: string | null
+          id?: string
+          kind: string
+          label: string
+          path: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          role: Database["public"]["Enums"]["app_role"]
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          file_name?: string | null
+          id?: string
+          kind?: string
+          label?: string
+          path?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          role?: Database["public"]["Enums"]["app_role"]
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "verification_documents_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "verification_documents_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       withdrawals: {
         Row: {
           account_name: string | null
@@ -2302,6 +2435,11 @@ export type Database = {
       cancel_my_appointment: {
         Args: { p_appointment_id: string; p_reason?: string }
         Returns: undefined
+      }
+      chef_mark_ready: { Args: { p_order_id: string }; Returns: string }
+      chef_respond_to_order: {
+        Args: { p_accept: boolean; p_order_id: string; p_reason?: string }
+        Returns: string
       }
       confirm_appointment_payment: {
         Args: {
