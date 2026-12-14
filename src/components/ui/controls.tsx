@@ -8,7 +8,14 @@ type BoxProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & {
 };
 
 /** On/off toggle (menu item available, open for orders, admin settings). A native checkbox underneath. */
-export function Switch({ label, description, hideLabel = false, className, ...rest }: BoxProps & { hideLabel?: boolean }) {
+export function Switch({
+  label,
+  description,
+  hideLabel = false,
+  onDark = false,
+  className,
+  ...rest
+}: BoxProps & { hideLabel?: boolean; /** On the green "open for orders" card: bright green track. */ onDark?: boolean }) {
   return (
     <label className={cn("flex cursor-pointer items-center gap-3", className)}>
       <span className={cn("min-w-0 flex-1", hideLabel && "sr-only")}>
@@ -18,7 +25,10 @@ export function Switch({ label, description, hideLabel = false, className, ...re
       <input type="checkbox" role="switch" className="peer sr-only" {...rest} />
       <span
         aria-hidden
-        className="relative h-7 w-[46px] shrink-0 rounded-full bg-switch-off transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 peer-disabled:opacity-50 after:absolute after:top-1 after:left-1 after:size-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-[18px]"
+        className={cn(
+          "relative h-7 w-[46px] shrink-0 rounded-full bg-switch-off transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-disabled:opacity-50 after:absolute after:top-1 after:left-1 after:size-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-[18px]",
+          onDark ? "peer-checked:bg-bright-green peer-focus-visible:ring-bright-green peer-focus-visible:ring-offset-primary" : "peer-checked:bg-primary peer-focus-visible:ring-primary",
+        )}
       />
     </label>
   );
