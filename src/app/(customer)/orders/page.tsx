@@ -1,10 +1,18 @@
 import { RoleScreen } from "@/components/auth/role-screen";
-import { ComingSoon } from "@/components/ui/coming-soon";
+import { OrdersView } from "@/components/customer/orders-view";
+import { checkAccess } from "@/lib/auth/session";
+import { listMyOrders } from "@/lib/tracking/server";
 
-export default function Page() {
+export default function OrdersPage() {
   return (
     <RoleScreen role="customer">
-      <ComingSoon title="Orders" what="Your current and past orders." />
+      <Orders />
     </RoleScreen>
   );
+}
+
+async function Orders() {
+  const access = await checkAccess("customer");
+  if (!access.ok) return null;
+  return <OrdersView orders={await listMyOrders(access.session.userId)} />;
 }

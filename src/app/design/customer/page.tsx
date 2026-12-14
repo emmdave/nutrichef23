@@ -9,6 +9,10 @@ import { StorefrontView, parseStorefrontTab } from "@/components/customer/storef
 import { BottomNav } from "@/components/nav/bottom-nav";
 import { CheckoutView } from "@/components/customer/checkout-view";
 import type { CheckoutData } from "@/lib/checkout/server";
+import { OrderTrackingView } from "@/components/customer/order-tracking-view";
+import { OrdersView } from "@/components/customer/orders-view";
+import type { OrderStatus } from "@/lib/tracking/core";
+import type { OrderSummary, OrderTracking } from "@/lib/tracking/server";
 
 export const metadata: Metadata = { title: "Customer screens preview" };
 
@@ -73,6 +77,43 @@ function checkoutSample(which: string): CheckoutData {
   };
 }
 
+const TRACK: Record<string, OrderStatus> = {
+  "track-waiting": "awaiting_chef",
+  "track-preparing": "preparing",
+  "track-rider": "rider_assigned",
+  "track-onway": "picked_up",
+  "track-locked": "arriving",
+  "track-delivered": "delivered",
+  "track-cancelled": "cancelled",
+};
+
+function trackingSample(which: string): OrderTracking {
+  const status = TRACK[which];
+  const onTheWay = status === "picked_up" || status === "arriving";
+  return {
+    id: "9b0c1d2e-3f40-4a51-8b62-7c8d9e0f1a2b",
+    orderNumber: "NC-1042",
+    status,
+    isTest: true,
+    kitchenName: "Chef Amara",
+    createdAt: "2026-12-14T13:05:00Z",
+    scheduledFor: null,
+    items: menu.slice(0, 2).map((m) => ({ id: m.id, name: m.name, quantity: 1, unitPrice: m.price })),
+    totals: { subtotal: 9700, delivery: 1000, service: 500, discount: 0, total: 11200 },
+    delivery: { address: "[Street address], Lekki Phase 1, Lagos", area: "Lekki Phase 1", destination: { lat: 6.4474, lng: 3.472 }, pickup: { lat: 6.43, lng: 3.42 } },
+    code: { value: "4821", locked: which === "track-locked" },
+    rider: { name: "[Rider name]", phone: "+2348031234567", vehicle: "bike", position: onTheWay ? { lat: 6.44, lng: 3.45 } : null },
+    etaMins: onTheWay ? 18 : null,
+    progress: status === "delivered" ? 1 : onTheWay ? 0.45 : 0,
+  };
+}
+
+const orderList: OrderSummary[] = [
+  { id: "9b0c1d2e-3f40-4a51-8b62-7c8d9e0f1a2b", orderNumber: "NC-1042", status: "picked_up", kitchenName: "Chef Amara", total: 11200, createdAt: "2026-12-14T13:05:00Z", isTest: true },
+  { id: "8a9b0c1d-2e3f-4a40-9b51-6c7d8e9f0a1b", orderNumber: "NC-0987", status: "delivered", kitchenName: "Chef Zainab Yusuf", total: 7400, createdAt: "2026-12-10T12:40:00Z", isTest: false },
+  { id: "7f8a9b0c-1d2e-4f3a-8a40-5b6c7d8e9f0a", orderNumber: "NC-0951", status: "cancelled", kitchenName: "Chef Tunde Bakare", total: 5300, createdAt: "2026-12-06T19:15:00Z", isTest: false },
+];
+
 const dishes: DishResult[] = menu.slice(0, 3).map((m) => ({ ...m, chefId: amara.id, chefName: amara.name }));
 
 export default function CustomerPreview({ searchParams }: PageProps<"/design/customer">) {
@@ -91,7 +132,7 @@ async function Preview({ searchParams }: { searchParams: PageProps<"/design/cust
   return (
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col pb-24">
       <nav className="flex flex-wrap gap-x-3 gap-y-1 px-5 pt-3 text-xs font-bold text-primary" aria-label="Preview screens">
-        {["home", "home-empty", "explore", "dishes", "store", "store-cart", "store-other", "about", "reviews", "checkout", "checkout-new", "checkout-closed"].map((s) => (
+        {["home", "home-empty", "explore", "dishes", "store", "store-cart", "store-other", "about", "reviews", "checkout", "checkout-new", "checkout-closed", "orders", "orders-empty", ...Object.keys(TRACK)].map((s) => (
           <Link key={s} href={`/design/customer?screen=${s}`} className={s === which ? "underline" : ""}>
             {s}
           </Link>
@@ -112,6 +153,13 @@ async function Preview({ searchParams }: { searchParams: PageProps<"/design/cust
         </>
       ) : which.startsWith("checkout") ? (
         <CheckoutView data={checkoutSample(which)} checkoutReference="00000000-0000-4000-8000-000000000000" schedule={{ min: "2026-12-14T15:15", max: "2026-12-21T14:20" }} />
+      ) : which.startsWith("track-") && TRACK[which] ? (
+        <OrderTrackingView order={trackingSample(which)} live={false} now={new Date("2026-12-14T13:30:00Z")} />
+      ) : which.startsWith("orders") ? (
+        <>
+          <OrdersView orders={which === "orders-empty" ? [] : orderList} now={new Date("2026-12-14T13:30:00Z")} />
+          <BottomNav app="customer" />
+        </>
       ) : which === "explore" ? (
         <ExploreView tab="chefs" q="" cuisines={["Grills", "Healthy", "Nigerian"]} chefs={[amara, zainab, tunde]} dishes={[]} />
       ) : which === "dishes" ? (

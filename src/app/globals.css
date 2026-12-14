@@ -23,6 +23,8 @@
   --color-switch-off: #cfcbc2;
   --color-chart: #cfe3d7; /* quiet bars in earnings charts */
   --color-hero-muted: #bfe3cf; /* eyebrow text on the green hero card */
+  --color-map: #e4e9e2; /* order tracking map: land */
+  --color-map-road: #d3dcd2; /* order tracking map: streets */
 
   /* Status tones (badges and banners): soft background + readable text. */
   --color-success-soft: #e3efe8;

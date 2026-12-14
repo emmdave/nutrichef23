@@ -104,10 +104,30 @@ false)` with the service-role client. Then set `allow_test_payments` to false.
 `supabase/tests/checkout_check.sql` checks checkout the same way as the access-rule check below
 (rolled back, ends with `CHECKOUT CHECK PASSED (n checks)`).
 
+### Order tracking and the delivery code
+
+`/orders` lists the customer's orders (on the way, then past). `/orders/[id]` is the canvas "Order
+tracking" screen: a drawn route map, the status headline and four steps (confirmed, prepared, picked
+up, delivered), the 4-digit delivery code, the rider with a call button, and the receipt. While the
+order is moving the screen re-reads itself every 20 seconds. The arrival time is worked out from the
+rider's last position (if under 10 minutes old); "Map view" opens Google Maps from the rider to the
+customer. Status text and the estimate live in `src/lib/tracking/core.ts`.
+
+The delivery code is made when payment is confirmed and only the order's customer can read it (not
+the rider, the kitchen or any admin). The rider completes a delivery with the Server Action
+`verifyDeliveryCode(orderId, code)` in `src/lib/tracking/actions.ts`, which calls the database
+function `verify_delivery_code`: only the order's assigned rider, only after pickup, and five wrong
+codes lock it. Operations or support admins (or server code) can issue a new code with
+`reissue_delivery_code`, which also tells the customer. The rider app (task 10) adds the screen.
+
+`supabase/tests/delivery_code_check.sql` checks all of this the same way as the checkout check
+(rolled back, ends with `DELIVERY CODE CHECK PASSED (25 checks)`).
+
 ### Tests
 
 `npm test` runs the unit tests (redirect safety, landing app, admin section access, phone parsing,
-checkout totals, scheduling and address checks).
+checkout totals, scheduling and address checks, order tracking steps, arrival estimate and
+delivery-code results).
 
 ## Database rules
 

@@ -2315,6 +2315,17 @@ export type Database = {
           too_far: boolean
         }[]
       }
+      reissue_delivery_code: {
+        Args: { p_order_id: string }
+        Returns: undefined
+      }
+      verify_delivery_code: {
+        Args: { p_code: string; p_order_id: string }
+        Returns: {
+          attempts_left: number
+          result: string
+        }[]
+      }
     }
     Enums: {
       admin_role:
