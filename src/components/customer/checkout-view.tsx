@@ -34,7 +34,7 @@ export function CheckoutView({
 }) {
   const { cart, kitchen, address, delivery, serviceRule, payments } = data;
   const [quantities, setOptimistic] = useOptimistic(
-    Object.fromEntries(cart.lines.map((l) => [l.menu_item_id, l.quantity])) as Record<string, number>,
+    Object.fromEntries(cart.lines.map((l) => [l.key, l.quantity])) as Record<string, number>,
     (state, change: { id: string; qty: number }) => ({ ...state, [change.id]: change.qty }),
   );
   const [saving, startSaving] = useTransition();
@@ -45,14 +45,14 @@ export function CheckoutView({
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const lines = cart.lines.map((l) => ({ ...l, quantity: quantities[l.menu_item_id] ?? l.quantity })).filter((l) => l.quantity > 0);
+  const lines = cart.lines.map((l) => ({ ...l, quantity: quantities[l.key] ?? l.quantity })).filter((l) => l.quantity > 0);
   const shown = orderTotals(lines, delivery?.fee ?? 0, serviceRule);
 
   function changeQuantity(id: string, qty: number) {
     setError(null);
     startSaving(async () => {
       setOptimistic({ id, qty });
-      const result = await setCartQuantity({ menuItemId: id, quantity: qty });
+      const result = await setCartQuantity(id.startsWith("blend:") ? { lineKey: id, quantity: qty } : { menuItemId: id, quantity: qty });
       if (!result.ok) setError(result.reason === "other-kitchen" ? "Your cart has food from another kitchen." : result.message);
     });
   }
@@ -94,7 +94,7 @@ export function CheckoutView({
 
   return (
     <main className="flex flex-1 flex-col pb-36">
-      <TopBar title="Checkout" backHref={kitchen?.type === "chef" ? `/chefs/${kitchen.id}` : "/"} />
+      <TopBar title="Checkout" backHref={kitchen ? (kitchen.type === "chef" ? `/chefs/${kitchen.id}` : `/fruit-and-blend/${kitchen.id}`) : "/"} />
 
       <div className="flex flex-col gap-3 px-5">
         {address ? (
@@ -131,9 +131,10 @@ export function CheckoutView({
           </SectionLabel>
           <ul className="flex flex-col gap-3">
             {lines.map((l) => (
-              <li key={l.menu_item_id} className="flex items-center gap-3">
+              <li key={l.key} className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[15px] font-semibold text-ink">{l.name}</p>
+                  {l.detail ? <p className="line-clamp-2 text-xs text-muted">{l.detail}</p> : null}
                   <p className="text-xs text-muted">
                     {formatNaira(l.price)}
                     {l.calories !== null ? ` · ${formatKcal(l.calories)}` : ""}
@@ -143,7 +144,7 @@ export function CheckoutView({
                   label={l.name}
                   value={l.quantity}
                   max={Math.min(20, l.stock ?? 20)}
-                  onChange={(v) => changeQuantity(l.menu_item_id, v)}
+                  onChange={(v) => changeQuantity(l.key, v)}
                 />
               </li>
             ))}

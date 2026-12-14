@@ -2,7 +2,9 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { markReady, respondToOrder } from "@/lib/chef/actions";
-import { DECLINE_REASONS, formatCountdown } from "@/lib/chef/core";
+import { DECLINE_REASONS, VENDOR_DECLINE_REASONS, formatCountdown } from "@/lib/chef/core";
+import type { KitchenKind } from "@/lib/chef/core";
+import { markVendorReady, respondToVendorOrder } from "@/lib/vendor/actions";
 import { formatNaira } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Banner } from "@/components/ui/banner";
@@ -32,7 +34,7 @@ export function RespondTimer({ deadline }: { deadline: string | null }) {
 }
 
 /** Decline / Accept · ₦10,100 under a new order. Decline asks for a short reason first. */
-export function NewOrderActions({ orderId, amount }: { orderId: string; amount: number }) {
+export function NewOrderActions({ orderId, amount, kind = "chef" }: { orderId: string; amount: number; kind?: KitchenKind }) {
   const [pending, start] = useTransition();
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState<string | null>(null);
@@ -41,7 +43,8 @@ export function NewOrderActions({ orderId, amount }: { orderId: string; amount: 
   const run = (accept: boolean) =>
     start(async () => {
       setError(null);
-      const result = await respondToOrder(orderId, accept, accept ? undefined : (reason ?? undefined));
+      const respond = kind === "chef" ? respondToOrder : respondToVendorOrder;
+      const result = await respond(orderId, accept, accept ? undefined : (reason ?? undefined));
       if (!result.ok) setError(result.message);
     });
 
@@ -58,7 +61,7 @@ export function NewOrderActions({ orderId, amount }: { orderId: string; amount: 
             Why can&apos;t you take it?
           </p>
           <div role="group" aria-labelledby={`why-${orderId}`} className="flex flex-wrap gap-2">
-            {DECLINE_REASONS.map((r) => (
+            {(kind === "chef" ? DECLINE_REASONS : VENDOR_DECLINE_REASONS).map((r) => (
               <Chip key={r} size="sm" selected={reason === r} onClick={() => setReason(reason === r ? null : r)}>
                 {r}
               </Chip>
@@ -88,7 +91,7 @@ export function NewOrderActions({ orderId, amount }: { orderId: string; amount: 
 }
 
 /** "Mark as ready for pickup". */
-export function MarkReadyButton({ orderId, emphasis }: { orderId: string; emphasis: boolean }) {
+export function MarkReadyButton({ orderId, emphasis, kind = "chef", label = "Mark as ready for pickup" }: { orderId: string; emphasis: boolean; kind?: KitchenKind; label?: string }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
@@ -106,12 +109,12 @@ export function MarkReadyButton({ orderId, emphasis }: { orderId: string; emphas
         onClick={() =>
           start(async () => {
             setError(null);
-            const result = await markReady(orderId);
+            const result = await (kind === "chef" ? markReady : markVendorReady)(orderId);
             if (!result.ok) setError(result.message);
           })
         }
       >
-        Mark as ready for pickup
+        {label}
       </Button>
     </div>
   );

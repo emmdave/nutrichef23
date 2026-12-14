@@ -50,4 +50,6 @@ export type StorefrontCart = {
   quantities: Record<string, number>;
   /** Name of the other kitchen when the cart holds someone else's food, else null. */
   otherKitchen: string | null;
+  /** Custom blends in the cart (they have no menu item), for the "View cart" bar. */
+  extra?: { count: number; subtotal: number };
 };

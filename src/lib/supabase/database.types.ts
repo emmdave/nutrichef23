@@ -1473,6 +1473,28 @@ export type Database = {
           },
         ]
       }
+      menu_item_ingredients: {
+        Row: { amount: number; ingredient_id: string; menu_item_id: string }
+        ComputedFields: never
+        Insert: { amount?: number; ingredient_id: string; menu_item_id: string }
+        Update: { amount?: number; ingredient_id?: string; menu_item_id?: string }
+        Relationships: [
+          {
+            foreignKeyName: "menu_item_ingredients_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "menu_item_ingredients_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       menu_items: {
         Row: {
           additional_images: string[]
@@ -1501,6 +1523,7 @@ export type Database = {
           sugar: number | null
           updated_at: string
           vendor_profile_id: string | null
+          ingredients_short: boolean
         }
         ComputedFields: never
         Insert: {
@@ -1530,6 +1553,7 @@ export type Database = {
           sugar?: number | null
           updated_at?: string
           vendor_profile_id?: string | null
+          ingredients_short?: boolean
         }
         Update: {
           additional_images?: string[]
@@ -1558,6 +1582,7 @@ export type Database = {
           sugar?: number | null
           updated_at?: string
           vendor_profile_id?: string | null
+          ingredients_short?: boolean
         }
         Relationships: [
           {
@@ -1659,6 +1684,7 @@ export type Database = {
           quantity: number
           size: string | null
           unit_price: number
+          blend_ingredient_ids: string[] | null
         }
         ComputedFields: never
         Insert: {
@@ -1671,6 +1697,7 @@ export type Database = {
           quantity: number
           size?: string | null
           unit_price: number
+          blend_ingredient_ids?: string[] | null
         }
         Update: {
           customizations?: string | null
@@ -1682,6 +1709,7 @@ export type Database = {
           quantity?: number
           size?: string | null
           unit_price?: number
+          blend_ingredient_ids?: string[] | null
         }
         Relationships: [
           {
@@ -2296,6 +2324,66 @@ export type Database = {
           },
         ]
       }
+      vendor_ingredients: {
+        Row: {
+          calories: number | null
+          created_at: string
+          extra_price: number
+          full_at: number
+          id: string
+          in_build_your_own: boolean
+          kind: string
+          low_at: number
+          name: string
+          portion: number
+          stock: number
+          unit: string
+          updated_at: string
+          vendor_profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          calories?: number | null
+          created_at?: string
+          extra_price?: number
+          full_at?: number
+          id?: string
+          in_build_your_own?: boolean
+          kind?: string
+          low_at?: number
+          name: string
+          portion?: number
+          stock?: number
+          unit?: string
+          updated_at?: string
+          vendor_profile_id: string
+        }
+        Update: {
+          calories?: number | null
+          created_at?: string
+          extra_price?: number
+          full_at?: number
+          id?: string
+          in_build_your_own?: boolean
+          kind?: string
+          low_at?: number
+          name?: string
+          portion?: number
+          stock?: number
+          unit?: string
+          updated_at?: string
+          vendor_profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_ingredients_vendor_profile_id_fkey"
+            columns: ["vendor_profile_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vendor_profiles: {
         Row: {
           business_address: string | null
@@ -2325,6 +2413,7 @@ export type Database = {
           updated_at: string
           user_id: string
           verification_status: Database["public"]["Enums"]["verification_status"]
+          custom_blend_price: number | null
         }
         ComputedFields: never
         Insert: {
@@ -2355,6 +2444,7 @@ export type Database = {
           updated_at?: string
           user_id: string
           verification_status?: Database["public"]["Enums"]["verification_status"]
+          custom_blend_price?: number | null
         }
         Update: {
           business_address?: string | null
@@ -2384,6 +2474,7 @@ export type Database = {
           updated_at?: string
           user_id?: string
           verification_status?: Database["public"]["Enums"]["verification_status"]
+          custom_blend_price?: number | null
         }
         Relationships: [
           {
@@ -2661,6 +2752,15 @@ export type Database = {
           attempts_left: number
           result: string
         }[]
+      }
+      vendor_adjust_stock: {
+        Args: { p_delta: number; p_ingredient_id: string }
+        Returns: number
+      }
+      vendor_mark_ready: { Args: { p_order_id: string }; Returns: string }
+      vendor_respond_to_order: {
+        Args: { p_accept: boolean; p_order_id: string; p_reason?: string }
+        Returns: string
       }
     }
     Enums: {

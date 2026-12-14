@@ -1,4 +1,5 @@
 import { Bike, Clock, CalendarClock } from "lucide-react";
+import type { KitchenKind } from "@/lib/chef/core";
 import { clockTime, firstName, kitchenBadge, minutesLeft, orderLabel, prepProgress, respondBy } from "@/lib/chef/core";
 import type { KitchenOrder } from "@/lib/chef/server";
 import { formatScheduled } from "@/lib/checkout/core";
@@ -16,6 +17,7 @@ function Items({ order, prices }: { order: KitchenOrder; prices: boolean }) {
         <li key={i.id} className="flex items-baseline gap-2 text-[14px] text-ink">
           <span className="min-w-0 flex-1">
             <strong className="font-extrabold">{i.quantity}×</strong> {i.name}
+            {i.detail ? <span className="block text-xs text-muted">Custom: {i.detail}</span> : null}
           </span>
           {prices ? <span className="shrink-0 font-bold tabular-nums">{formatNaira(i.unitPrice * i.quantity)}</span> : null}
         </li>
@@ -40,7 +42,7 @@ function Scheduled({ order, now }: { order: KitchenOrder; now: Date }) {
 }
 
 /** A new order waiting for the kitchen: orange outline, items with prices, Decline / Accept. */
-export function NewOrderCard({ order, responseMins, now }: { order: KitchenOrder; responseMins: number; now: Date }) {
+export function NewOrderCard({ order, responseMins, now, kind = "chef" }: { order: KitchenOrder; responseMins: number; now: Date; kind?: KitchenKind }) {
   const deadline = respondBy(order.notifiedAt ? new Date(order.notifiedAt) : null, responseMins);
   return (
     <Card as="article" tone="attention" padding="lg" aria-label={`New order ${order.orderNumber}`} className="flex flex-col gap-3">
@@ -60,13 +62,13 @@ export function NewOrderCard({ order, responseMins, now }: { order: KitchenOrder
       <Scheduled order={order} now={now} />
       <Items order={order} prices />
       <Note note={order.note} />
-      <NewOrderActions orderId={order.id} amount={order.subtotal} />
+      <NewOrderActions orderId={order.id} amount={order.subtotal} kind={kind} />
     </Card>
   );
 }
 
 /** An order being cooked: time left, prep bar, "Mark as ready for pickup". */
-export function PreparingCard({ order, now, emphasis }: { order: KitchenOrder; now: Date; emphasis: boolean }) {
+export function PreparingCard({ order, now, emphasis, kind = "chef" }: { order: KitchenOrder; now: Date; emphasis: boolean; kind?: KitchenKind }) {
   const readyBy = order.readyBy ? new Date(order.readyBy) : null;
   const badge = kitchenBadge(order.status, { minutes: minutesLeft(readyBy, now) });
   const progress = prepProgress(order.acceptedAt ? new Date(order.acceptedAt) : null, readyBy, now);
@@ -82,7 +84,7 @@ export function PreparingCard({ order, now, emphasis }: { order: KitchenOrder; n
       <Note note={order.note} />
       <ProgressBar value={Math.round(progress * 100)} label={`Prep time used for ${order.orderNumber}`} tone="primary" />
       {readyBy ? <p className="-mt-1 text-xs text-muted">Ready by {clockTime(readyBy)}</p> : null}
-      <MarkReadyButton orderId={order.id} emphasis={emphasis} />
+      <MarkReadyButton orderId={order.id} emphasis={emphasis} kind={kind} />
     </Card>
   );
 }
