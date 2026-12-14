@@ -17,6 +17,16 @@ export type PaymentOrder = {
   customerName: string | null;
 };
 
+/** A dietitian consultation waiting for payment (public.book_consultation made it). */
+export type PaymentAppointment = {
+  id: string;
+  bookingReference: string;
+  /** Whole naira, as priced by the database. */
+  total: number;
+  customerEmail: string | null;
+  customerName: string | null;
+};
+
 export type PaymentStart =
   /** Payment is settled; show the order. */
   | { kind: "confirmed" }
@@ -29,6 +39,8 @@ export interface PaymentProvider {
   /** True when orders it confirms are not real payments. */
   isTest: boolean;
   start(order: PaymentOrder): Promise<PaymentStart>;
+  /** Same as start, for a consultation; settles with confirm_appointment_payment. */
+  startAppointment(appointment: PaymentAppointment): Promise<PaymentStart>;
 }
 
 /** What the checkout screen needs to know about payments, safe to send to the browser. */

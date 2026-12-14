@@ -81,6 +81,7 @@ export type Database = {
         Row: {
           booking_reference: string
           cancellation_reason: string | null
+          checkout_reference: string | null
           completed_at: string | null
           consultation_fee: number
           consultation_type: Database["public"]["Enums"]["consultation_type"]
@@ -93,6 +94,7 @@ export type Database = {
           follow_up_note: string | null
           goal: string | null
           id: string
+          is_test: boolean
           legacy_id: string | null
           patient_id: string
           patient_name: string | null
@@ -113,6 +115,7 @@ export type Database = {
         Insert: {
           booking_reference: string
           cancellation_reason?: string | null
+          checkout_reference?: string | null
           completed_at?: string | null
           consultation_fee: number
           consultation_type: Database["public"]["Enums"]["consultation_type"]
@@ -125,6 +128,7 @@ export type Database = {
           follow_up_note?: string | null
           goal?: string | null
           id?: string
+          is_test?: boolean
           legacy_id?: string | null
           patient_id: string
           patient_name?: string | null
@@ -144,6 +148,7 @@ export type Database = {
         Update: {
           booking_reference?: string
           cancellation_reason?: string | null
+          checkout_reference?: string | null
           completed_at?: string | null
           consultation_fee?: number
           consultation_type?: Database["public"]["Enums"]["consultation_type"]
@@ -156,6 +161,7 @@ export type Database = {
           follow_up_note?: string | null
           goal?: string | null
           id?: string
+          is_test?: boolean
           legacy_id?: string | null
           patient_id?: string
           patient_name?: string | null
@@ -1850,6 +1856,7 @@ export type Database = {
           active_role: Database["public"]["Enums"]["app_role"]
           avatar_path: string | null
           created_at: string
+          deleted_at: string | null
           full_name: string | null
           id: string
           legacy_id: string | null
@@ -1863,6 +1870,7 @@ export type Database = {
           active_role?: Database["public"]["Enums"]["app_role"]
           avatar_path?: string | null
           created_at?: string
+          deleted_at?: string | null
           full_name?: string | null
           id: string
           legacy_id?: string | null
@@ -1875,6 +1883,7 @@ export type Database = {
           active_role?: Database["public"]["Enums"]["app_role"]
           avatar_path?: string | null
           created_at?: string
+          deleted_at?: string | null
           full_name?: string | null
           id?: string
           legacy_id?: string | null
@@ -2266,6 +2275,34 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      book_consultation: {
+        Args: {
+          p_checkout_reference: string
+          p_consultation_type?: Database["public"]["Enums"]["consultation_type"]
+          p_dietitian_profile_id: string
+          p_expected_total?: number
+          p_scheduled_at: string
+        }
+        Returns: {
+          appointment_id: string
+          booking_reference: string
+          is_new: boolean
+          total: number
+        }[]
+      }
+      cancel_my_appointment: {
+        Args: { p_appointment_id: string; p_reason?: string }
+        Returns: undefined
+      }
+      confirm_appointment_payment: {
+        Args: {
+          p_amount: number
+          p_appointment_id: string
+          p_is_test: boolean
+          p_reference: string
+        }
+        Returns: undefined
+      }
       confirm_order_payment: {
         Args: {
           p_amount: number
@@ -2274,6 +2311,19 @@ export type Database = {
           p_reference: string
         }
         Returns: undefined
+      }
+      delete_my_account: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          kept_profile: boolean
+        }[]
+      }
+      dietitian_open_slots: {
+        Args: { p_days?: number; p_dietitian_profile_id: string }
+        Returns: {
+          duration_minutes: number
+          starts_at: string
+        }[]
       }
       my_dietitian_recommendations: {
         Args: Record<PropertyKey, never>

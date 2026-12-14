@@ -13,6 +13,11 @@ import { OrderTrackingView } from "@/components/customer/order-tracking-view";
 import { OrdersView } from "@/components/customer/orders-view";
 import type { OrderStatus } from "@/lib/tracking/core";
 import type { OrderSummary, OrderTracking } from "@/lib/tracking/server";
+import { DietitiansView } from "@/components/customer/dietitians-view";
+import { BookingView } from "@/components/customer/booking-view";
+import { AppointmentsView } from "@/components/customer/appointments-view";
+import { AppointmentView } from "@/components/customer/appointment-view";
+import type { AppointmentSummary, BookingData, DietitianDetails } from "@/lib/consultations/server";
 
 export const metadata: Metadata = { title: "Customer screens preview" };
 
@@ -114,6 +119,38 @@ const orderList: OrderSummary[] = [
   { id: "7f8a9b0c-1d2e-4f3a-8a40-5b6c7d8e9f0a", orderNumber: "NC-0951", status: "cancelled", kitchenName: "Chef Tunde Bakare", total: 5300, createdAt: "2026-12-06T19:15:00Z", isTest: false },
 ];
 
+const dietitian: DietitianDetails = {
+  id: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+  name: "[Dietitian name]",
+  title: "[Dietitian name], RD",
+  specialtyLine: "Weight management · Diabetes",
+  photoUrl: null,
+  experienceYears: 9,
+  languages: ["English", "Yoruba"],
+  rating: 4.9,
+  reviewCount: 64,
+  durationMins: 30,
+  fee: 7500,
+  acceptingBookings: true,
+  bio: "Registered dietitian helping busy Lagos professionals manage weight and blood sugar with Nigerian food they already love.",
+  city: "Lagos",
+  topics: ["Weight management", "Diabetes"],
+};
+const dietitian2: DietitianDetails = { ...dietitian, id: "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e", name: "[Second dietitian]", title: "[Second dietitian], RD", specialtyLine: "Pregnancy · Gut health", rating: null, reviewCount: 0, fee: 6000 };
+
+function bookingSample(which: string): BookingData {
+  // Sat 5 to Thu 10 Dec 2026, Lagos time, like the canvas; 5:00 PM on Mon 7 is taken.
+  const times = ["09:00", "11:30", "13:00", "15:30", "18:30"];
+  const slots = which === "book-full" ? [] : ["05", "07", "08", "09", "10"].flatMap((d) => times.map((t) => `2026-12-${d}T${t}:00+01:00`));
+  return { dietitian, slots: slots.map((s) => new Date(s).toISOString()), serviceFee: 0, total: 7500, payments: { available: true, provider: "test", isTest: true }, bookingsPaused: false };
+}
+
+const appointmentList: AppointmentSummary[] = [
+  { id: "c3d4e5f6-a7b8-4c9d-8e0f-1a2b3c4d5e6f", reference: "DC-482913", dietitianId: dietitian.id, dietitianName: "[Dietitian name]", type: "chat", scheduledAt: "2026-12-15T10:30:00Z", durationMins: 30, status: "booked", fee: 7500, serviceFee: 0, total: 7500, isTest: true, paid: false, refundStatus: "none", cancellationReason: null },
+  { id: "d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f70", reference: "DC-310482", dietitianId: dietitian.id, dietitianName: "[Dietitian name]", type: "chat", scheduledAt: "2026-12-01T09:00:00Z", durationMins: 30, status: "completed", fee: 7500, serviceFee: 0, total: 7500, isTest: false, paid: true, refundStatus: "none", cancellationReason: null },
+  { id: "e5f6a7b8-c9d0-4e1f-8a2b-3c4d5e6f7081", reference: "DC-201744", dietitianId: dietitian2.id, dietitianName: "[Second dietitian]", type: "chat", scheduledAt: "2026-11-20T14:00:00Z", durationMins: 30, status: "cancelled", fee: 6000, serviceFee: 0, total: 6000, isTest: false, paid: true, refundStatus: "pending", cancellationReason: "Cancelled by patient" },
+];
+
 const dishes: DishResult[] = menu.slice(0, 3).map((m) => ({ ...m, chefId: amara.id, chefName: amara.name }));
 
 export default function CustomerPreview({ searchParams }: PageProps<"/design/customer">) {
@@ -132,7 +169,7 @@ async function Preview({ searchParams }: { searchParams: PageProps<"/design/cust
   return (
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col pb-24">
       <nav className="flex flex-wrap gap-x-3 gap-y-1 px-5 pt-3 text-xs font-bold text-primary" aria-label="Preview screens">
-        {["home", "home-empty", "explore", "dishes", "store", "store-cart", "store-other", "about", "reviews", "checkout", "checkout-new", "checkout-closed", "orders", "orders-empty", ...Object.keys(TRACK)].map((s) => (
+        {["home", "home-empty", "explore", "dishes", "store", "store-cart", "store-other", "about", "reviews", "checkout", "checkout-new", "checkout-closed", "orders", "orders-empty", ...Object.keys(TRACK), "dietitians", "dietitians-empty", "book", "book-full", "appointments", "appointments-empty", "appointment", "appointment-cancelled"].map((s) => (
           <Link key={s} href={`/design/customer?screen=${s}`} className={s === which ? "underline" : ""}>
             {s}
           </Link>
@@ -160,6 +197,14 @@ async function Preview({ searchParams }: { searchParams: PageProps<"/design/cust
           <OrdersView orders={which === "orders-empty" ? [] : orderList} now={new Date("2026-12-14T13:30:00Z")} />
           <BottomNav app="customer" />
         </>
+      ) : which.startsWith("dietitians") ? (
+        <DietitiansView dietitians={which === "dietitians-empty" ? [] : [dietitian, dietitian2]} goal={null} />
+      ) : which.startsWith("book") ? (
+        <BookingView data={bookingSample(which)} checkoutReference="00000000-0000-4000-8000-000000000000" />
+      ) : which.startsWith("appointments") ? (
+        <AppointmentsView appointments={which === "appointments-empty" ? [] : appointmentList} now={new Date("2026-12-14T13:30:00Z")} />
+      ) : which.startsWith("appointment") ? (
+        <AppointmentView appointment={which === "appointment-cancelled" ? appointmentList[2] : appointmentList[0]} />
       ) : which === "explore" ? (
         <ExploreView tab="chefs" q="" cuisines={["Grills", "Healthy", "Nigerian"]} chefs={[amara, zainab, tunde]} dishes={[]} />
       ) : which === "dishes" ? (
