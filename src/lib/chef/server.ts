@@ -12,6 +12,9 @@ import {
   type Withdrawal,
 } from "./core";
 
+import type { KitchenKind } from "./core";
+export type { KitchenKind };
+
 // Everything here reads as the signed-in chef, so row-level security keeps it to their own kitchen,
 // orders, earnings and documents. Callers pass the session's user id; each query also filters on it.
 
@@ -73,12 +76,12 @@ export type KitchenOrder = {
   readyBy: string | null;
   updatedAt: string;
   declineReason: string | null;
-  items: { id: string; name: string; quantity: number; unitPrice: number }[];
+  items: { id: string; name: string; quantity: number; unitPrice: number; detail: string | null }[];
   riderName: string | null;
 };
 
 const ORDER_COLUMNS =
-  "id, order_number, status, is_test, recipient_name, distance_km, subtotal, customer_note, scheduled_for, created_at, kitchen_notified_at, accepted_at, ready_by, updated_at, decline_reason, rider_name, order_items (id, name, quantity, unit_price)";
+  "id, order_number, status, is_test, recipient_name, distance_km, subtotal, customer_note, scheduled_for, created_at, kitchen_notified_at, accepted_at, ready_by, updated_at, decline_reason, rider_name, order_items (id, name, quantity, unit_price, customizations)";
 
 type OrderRow = {
   id: string;
@@ -97,7 +100,7 @@ type OrderRow = {
   updated_at: string;
   decline_reason: string | null;
   rider_name: string | null;
-  order_items: { id: string; name: string; quantity: number; unit_price: number }[];
+  order_items: { id: string; name: string; quantity: number; unit_price: number; customizations: string | null }[];
 };
 
 function toOrder(row: OrderRow, riders: Map<string, string>): KitchenOrder {
@@ -117,7 +120,7 @@ function toOrder(row: OrderRow, riders: Map<string, string>): KitchenOrder {
     readyBy: row.ready_by,
     updatedAt: row.updated_at,
     declineReason: row.decline_reason,
-    items: (row.order_items ?? []).map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, unitPrice: Number(i.unit_price) })),
+    items: (row.order_items ?? []).map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, unitPrice: Number(i.unit_price), detail: i.customizations })),
     riderName: riders.get(row.id) ?? row.rider_name,
   };
 }
@@ -131,13 +134,17 @@ async function riderNames(orderIds: string[]): Promise<Map<string, string>> {
 }
 
 /** The chef's orders in the given statuses. "done" is limited to the most recent 40. */
-export async function listKitchenOrders(userId: string, statuses: OrderStatus[], { limit = 40, newestFirst = false } = {}): Promise<KitchenOrder[]> {
+export async function listKitchenOrders(
+  userId: string,
+  statuses: OrderStatus[],
+  { limit = 40, newestFirst = false, kind = "chef" }: { limit?: number; newestFirst?: boolean; kind?: KitchenKind } = {},
+): Promise<KitchenOrder[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("orders")
     .select(ORDER_COLUMNS)
     .eq("provider_user_id", userId)
-    .eq("vendor_type", "chef")
+    .eq("vendor_type", kind)
     .in("status", statuses)
     .order(newestFirst ? "updated_at" : "created_at", { ascending: !newestFirst })
     .limit(limit);
@@ -148,14 +155,14 @@ export async function listKitchenOrders(userId: string, statuses: OrderStatus[],
   return rows.map((r) => toOrder(r, riders));
 }
 
-export async function countKitchenTabs(userId: string): Promise<Record<KitchenTab, number>> {
+export async function countKitchenTabs(userId: string, kind: KitchenKind = "chef"): Promise<Record<KitchenTab, number>> {
   const supabase = await createClient();
   const live = [...TAB_STATUSES.new, ...TAB_STATUSES.preparing, ...TAB_STATUSES.ready];
   const { data, error } = await supabase
     .from("orders")
     .select("status")
     .eq("provider_user_id", userId)
-    .eq("vendor_type", "chef")
+    .eq("vendor_type", kind)
     .in("status", live)
     .limit(500);
   if (error) throw new Error(`Could not count orders: ${error.message}`);
@@ -168,7 +175,7 @@ export async function countKitchenTabs(userId: string): Promise<Record<KitchenTa
 
 export type TodayStats = { earnedToday: number; ordersToday: number; responseMins: number; unread: number };
 
-export async function getTodayStats(userId: string, now: Date): Promise<TodayStats> {
+export async function getTodayStats(userId: string, now: Date, kind: KitchenKind = "chef"): Promise<TodayStats> {
   const supabase = await createClient();
   const since = startOfLagosDay(now).toISOString();
   const [orders, ledger, config, unread] = await Promise.all([
@@ -176,10 +183,10 @@ export async function getTodayStats(userId: string, now: Date): Promise<TodaySta
       .from("orders")
       .select("id", { count: "exact", head: true })
       .eq("provider_user_id", userId)
-      .eq("vendor_type", "chef")
+      .eq("vendor_type", kind)
       .neq("status", "pending_payment")
       .gte("created_at", since),
-    supabase.from("ledger_entries").select("eligible_amount, status").eq("subject_user_id", userId).eq("subject_type", "chef").gte("created_at", since),
+    supabase.from("ledger_entries").select("eligible_amount, status").eq("subject_user_id", userId).eq("subject_type", kind).gte("created_at", since),
     supabase.from("dispatch_config").select("chef_response_mins").maybeSingle(),
     supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("read", false),
   ]);
@@ -249,7 +256,7 @@ export type Earnings = {
   payoutAccount: { bankName: string | null; accountNumber: string } | null;
 };
 
-export async function getEarnings(userId: string, now: Date): Promise<Earnings> {
+export async function getEarnings(userId: string, now: Date, kind: KitchenKind = "chef"): Promise<Earnings> {
   const supabase = await createClient();
   const weekStart = startOfLagosWeek(now);
   // Everything this week for the chart, plus the latest 30 for the list and balance.
@@ -258,14 +265,14 @@ export async function getEarnings(userId: string, now: Date): Promise<Earnings> 
       .from("ledger_entries")
       .select("id, note, eligible_amount, paid_amount, fee_rate, status, is_test, created_at")
       .eq("subject_user_id", userId)
-      .eq("subject_type", "chef")
+      .eq("subject_type", kind)
       .gte("created_at", weekStart.toISOString())
       .limit(1000),
     supabase
       .from("ledger_entries")
       .select("id, note, eligible_amount, paid_amount, fee_rate, status, is_test, created_at")
       .eq("subject_user_id", userId)
-      .eq("subject_type", "chef")
+      .eq("subject_type", kind)
       .order("created_at", { ascending: false })
       .limit(200),
     supabase.from("withdrawals").select("id, amount, status, created_at").eq("subject_user_id", userId).order("created_at", { ascending: false }).limit(30),
@@ -273,10 +280,10 @@ export async function getEarnings(userId: string, now: Date): Promise<Earnings> 
       .from("orders")
       .select("subtotal")
       .eq("provider_user_id", userId)
-      .eq("vendor_type", "chef")
+      .eq("vendor_type", kind)
       .in("status", ["accepted", "preparing", "ready_for_pickup", "rider_assigned", "picked_up", "arriving"])
       .limit(200),
-    supabase.from("commission_rates").select("rate_percent").eq("subject_type", "chef").maybeSingle(),
+    supabase.from("commission_rates").select("rate_percent").eq("subject_type", kind).maybeSingle(),
     supabase.from("payout_settings").select("bank_name, account_number").eq("user_id", userId).maybeSingle(),
   ]);
   for (const r of [ledger, recent, withdrawals, pending, rate, payout]) if (r.error) throw new Error(`Could not load earnings: ${r.error.message}`);
@@ -295,7 +302,7 @@ export async function getEarnings(userId: string, now: Date): Promise<Earnings> 
   for (const e of [...(recent.data ?? []), ...(ledger.data ?? [])]) byId.set(e.id, toEntry(e));
 
   let account = payout.data?.account_number ? { bankName: payout.data.bank_name, accountNumber: payout.data.account_number } : null;
-  if (!account) account = await applicationPayout(userId);
+  if (!account) account = await applicationPayout(userId, kind);
 
   return {
     entries: [...byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
@@ -307,8 +314,8 @@ export async function getEarnings(userId: string, now: Date): Promise<Earnings> 
 }
 
 /** Until payout settings are set up at approval (task 13), fall back to the account given when applying. */
-async function applicationPayout(userId: string): Promise<{ bankName: string | null; accountNumber: string } | null> {
-  const app = await approvedChefApplication(userId);
+async function applicationPayout(userId: string, kind: KitchenKind = "chef"): Promise<{ bankName: string | null; accountNumber: string } | null> {
+  const app = await approvedChefApplication(userId, kind);
   const payout = app?.details && typeof app.details === "object" && !Array.isArray(app.details) ? (app.details as Record<string, unknown>).payout : null;
   if (!payout || typeof payout !== "object") return null;
   const p = payout as Record<string, unknown>;
@@ -317,13 +324,13 @@ async function applicationPayout(userId: string): Promise<{ bankName: string | n
     : null;
 }
 
-async function approvedChefApplication(userId: string) {
+async function approvedChefApplication(userId: string, kind: KitchenKind = "chef") {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("role_applications")
     .select("details, documents, status, updated_at")
     .eq("user_id", userId)
-    .eq("role", "chef")
+    .eq("role", kind)
     .in("status", ["approved", "activated"])
     .order("updated_at", { ascending: false })
     .limit(1)
@@ -338,13 +345,13 @@ async function approvedChefApplication(userId: string) {
  * The chef's verification documents. Rows in verification_documents win; for a kind with no rows,
  * the documents from their approved application count as approved (approval checked them).
  */
-export async function getDocuments(userId: string): Promise<DocumentRecord[]> {
+export async function getDocuments(userId: string, kind: KitchenKind = "chef"): Promise<DocumentRecord[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("verification_documents")
     .select("kind, status, expires_at, review_note, created_at")
     .eq("user_id", userId)
-    .eq("role", "chef")
+    .eq("role", kind)
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) throw new Error(`Could not load your documents: ${error.message}`);
@@ -355,7 +362,7 @@ export async function getDocuments(userId: string): Promise<DocumentRecord[]> {
     reviewNote: d.review_note,
     createdAt: d.created_at,
   }));
-  const app = await approvedChefApplication(userId);
+  const app = await approvedChefApplication(userId, kind);
   if (app) {
     const have = new Set(rows.map((r) => r.kind));
     for (const doc of parseDocuments(app.documents)) {
@@ -366,11 +373,11 @@ export async function getDocuments(userId: string): Promise<DocumentRecord[]> {
   return rows;
 }
 
-export async function getPayoutLabel(userId: string): Promise<{ bankName: string | null; accountNumber: string } | null> {
+export async function getPayoutLabel(userId: string, kind: KitchenKind = "chef"): Promise<{ bankName: string | null; accountNumber: string } | null> {
   const supabase = await createClient();
   const { data } = await supabase.from("payout_settings").select("bank_name, account_number").eq("user_id", userId).maybeSingle();
   if (data?.account_number) return { bankName: data.bank_name, accountNumber: data.account_number };
-  return applicationPayout(userId);
+  return applicationPayout(userId, kind);
 }
 
 export async function getMaxDeliveryKm(): Promise<number | null> {

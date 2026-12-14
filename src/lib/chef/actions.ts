@@ -178,10 +178,14 @@ export async function addVerificationDocument(input: {
   size: number;
   type: string;
   expiresAt: string | null;
+  /** Whose documents: a chef's (default) or a Fruit & Blend vendor's. */
+  role?: "chef" | "fruit_and_blend";
 }): Promise<ActionResult> {
-  const session = await chef();
+  const role = input?.role === "fruit_and_blend" ? "fruit_and_blend" : "chef";
+  const access = await checkAccess(role);
+  const session = access.ok ? access.session : null;
   if (!session) return { ok: false, message: "Please sign in again." };
-  const def = documentDef("chef", input?.kind);
+  const def = documentDef(role, input?.kind);
   if (!def) return { ok: false, message: "Unknown document." };
   if (!isOwnVerificationPath(input.path, session.userId, def.kind)) return { ok: false, message: "That upload didn't work. Please try again." };
   const allowed = def.photosOnly ? PHOTO_TYPES : DOCUMENT_TYPES;
@@ -202,7 +206,7 @@ export async function addVerificationDocument(input: {
   if (listError || !found?.some((f) => f.name === file)) return { ok: false, message: "We couldn't find that upload. Please try again." };
 
   const { error } = await supabase.from("verification_documents").insert({
-    role: "chef",
+    role,
     kind: def.kind,
     label: def.label,
     path: input.path,

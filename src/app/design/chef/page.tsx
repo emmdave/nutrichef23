@@ -55,8 +55,8 @@ const orders: KitchenOrder[] = [
     acceptedAt: null,
     readyBy: null,
     items: [
-      { id: "i1", name: "Jollof rice & grilled chicken", quantity: 1, unitPrice: 4500 },
-      { id: "i2", name: "Moi moi & pap bowl", quantity: 2, unitPrice: 2800 },
+      { id: "i1", name: "Jollof rice & grilled chicken", quantity: 1, unitPrice: 4500, detail: null },
+      { id: "i2", name: "Moi moi & pap bowl", quantity: 2, unitPrice: 2800, detail: null },
     ],
   },
   {
@@ -73,8 +73,8 @@ const orders: KitchenOrder[] = [
     acceptedAt: ago(18),
     readyBy: new Date(NOW.getTime() + 12 * 60_000).toISOString(),
     items: [
-      { id: "i3", name: "Jollof rice & grilled chicken", quantity: 1, unitPrice: 4500 },
-      { id: "i4", name: "Efo riro with fish & ofada", quantity: 1, unitPrice: 5200 },
+      { id: "i3", name: "Jollof rice & grilled chicken", quantity: 1, unitPrice: 4500, detail: null },
+      { id: "i4", name: "Efo riro with fish & ofada", quantity: 1, unitPrice: 5200, detail: null },
     ],
   },
   {
@@ -92,8 +92,8 @@ const orders: KitchenOrder[] = [
     acceptedAt: ago(5),
     readyBy: new Date(NOW.getTime() + 25 * 60_000).toISOString(),
     items: [
-      { id: "i5", name: "Jollof rice & grilled chicken", quantity: 1, unitPrice: 4500 },
-      { id: "i6", name: "Moi moi & pap bowl", quantity: 2, unitPrice: 2800 },
+      { id: "i5", name: "Jollof rice & grilled chicken", quantity: 1, unitPrice: 4500, detail: null },
+      { id: "i6", name: "Moi moi & pap bowl", quantity: 2, unitPrice: 2800, detail: null },
     ],
   },
   {
@@ -110,7 +110,7 @@ const orders: KitchenOrder[] = [
     notifiedAt: ago(50),
     acceptedAt: ago(48),
     readyBy: ago(10),
-    items: [{ id: "i7", name: "Efo riro with fish & ofada", quantity: 2, unitPrice: 4850 }],
+    items: [{ id: "i7", name: "Efo riro with fish & ofada", quantity: 2, unitPrice: 4850, detail: null }],
   },
 ];
 const done: KitchenOrder[] = [

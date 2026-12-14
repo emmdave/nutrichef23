@@ -1,10 +1,16 @@
 import { RoleScreen } from "@/components/auth/role-screen";
-import { ComingSoon } from "@/components/ui/coming-soon";
+import { ShopsView } from "@/components/fruit-and-blend/shops-view";
+import { listShops } from "@/lib/fruit-and-blend/queries";
 
-export default function Page() {
+// Fruit & Blend: verified juice and smoothie shops.
+export default function FruitAndBlendPage() {
   return (
     <RoleScreen role="customer">
-      <ComingSoon title="Fruit & Blend" what="Fresh fruit, smoothies and bowls from verified vendors." />
+      <Shops />
     </RoleScreen>
   );
+}
+
+async function Shops() {
+  return <ShopsView shops={await listShops()} />;
 }

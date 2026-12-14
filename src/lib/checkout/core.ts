@@ -76,6 +76,7 @@ const MESSAGES: Record<string, string> = {
   bad_payment_method: "Please choose a payment method.",
   orders_paused: "NutriChef isn't taking new orders right now. Please try again a little later.",
   not_signed_in: "Please sign in again.",
+  ingredients_short: "The shop doesn't have enough of one ingredient for all of this. Lower a quantity or change a blend, then try again.",
   out_of_stock: "A dish sold out just as you ordered. Your order wasn't sent; please check your cart.",
   test_payments_off: "Test orders are switched off. Payments aren't available yet.",
 };

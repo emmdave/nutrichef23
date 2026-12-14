@@ -117,9 +117,15 @@ export function orderLabel(orderNumber: string): string {
 // Order actions ----------------------------------------------------------------------------------
 
 export const DECLINE_REASONS = ["Too busy right now", "Out of an ingredient", "Closing soon"] as const;
+export const VENDOR_DECLINE_REASONS = ["Too busy right now", "Out of a fruit", "Closing soon"] as const;
+
+/** Chef kitchens and Fruit & Blend shops share the order screens. */
+export type KitchenKind = "chef" | "fruit_and_blend";
 
 const ACTION_MESSAGES: Record<string, string> = {
   order_missing: "This order isn't in your kitchen.",
+  ingredient_missing: "That ingredient isn't in your shop.",
+  bad_amount: "That amount can't be used.",
   order_not_new: "This order has already been answered.",
   order_not_preparing: "Accept the order before marking it ready.",
   not_signed_in: "Please sign in again.",

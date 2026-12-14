@@ -58,7 +58,10 @@ const reviews: Review[] = [
 ];
 function checkoutSample(which: string): CheckoutData {
   const lines = menu.slice(0, 2).map((m) => ({
+    key: m.id,
     menu_item_id: m.id,
+    blend: null,
+    detail: null,
     quantity: 1,
     name: m.name,
     price: m.price,

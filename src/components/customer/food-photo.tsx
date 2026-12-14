@@ -35,6 +35,7 @@ export function FoodPhoto({
   priority = false,
   className,
   iconClassName,
+  tint,
 }: {
   src: string | null | undefined;
   alt: string;
@@ -43,9 +44,11 @@ export function FoodPhoto({
   priority?: boolean;
   className?: string;
   iconClassName?: string;
+  /** Placeholder colour class to use instead of the warm tints (Fruit & Blend pastels). */
+  tint?: string;
 }) {
   return (
-    <div className={cn("relative overflow-hidden", isOwnPhoto(src) ? "bg-sunken" : tintFor(seed), className)}>
+    <div className={cn("relative overflow-hidden", isOwnPhoto(src) ? "bg-sunken" : (tint ?? tintFor(seed)), className)}>
       {isOwnPhoto(src) ? (
         <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
       ) : (
