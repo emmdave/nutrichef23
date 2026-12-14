@@ -32,6 +32,9 @@ npm test                      # unit tests
 | `src/lib/supabase/server.ts` | Supabase client for Server Components and Server Actions (acts as the signed-in user). |
 | `src/lib/supabase/admin.ts` | Service-role client. Bypasses row-level security: server code only, after checking who is asking. |
 | `src/lib/supabase/database.types.ts` | Types generated from the database. Regenerate after every migration. |
+| `src/components/customer/` | Customer screens' building blocks: Home, Explore and chef storefront views, chef and dish cards, food photos. |
+| `src/lib/marketplace/` | Customer reads of verified chefs, menus and reviews (`queries.ts`), and display helpers. |
+| `src/lib/cart/` | The cart: stored lines (`core.ts`), reading and saving (`server.ts`), the add-to-cart Server Action (`actions.ts`). |
 | `supabase/migrations/` | The database schema, in order. |
 | `supabase/tests/rls_check.sql` | Access-rule check (see below). |
 
@@ -68,6 +71,14 @@ customer app; a professional is never sent to the customer profile. Server Actio
    (Twilio, MessageBird, Vonage or Textlocal), then add `phone` to `NEXT_PUBLIC_SIGN_IN_METHODS`.
 4. **Google (later)**: create an OAuth client in Google Cloud, paste it in Providers > Google, then add
    `google` to `NEXT_PUBLIC_SIGN_IN_METHODS`.
+
+### Customer screens
+
+Home (`/`), Explore (`/explore`) and chef storefronts (`/chefs/<id>`) show **verified chefs only**: every
+query filters on `verification_status = 'verified'` as well as relying on the database rules, so a chef or
+admin browsing the customer app sees what customers see. A cart holds one kitchen's food; it stores only
+dish ids and quantities, and prices are read fresh (and re-checked at checkout). Open
+`/design/customer` in development to see the screens with sample data.
 
 ### Tests
 
