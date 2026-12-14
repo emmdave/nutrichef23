@@ -156,12 +156,42 @@ profile is removed when nothing points at it, otherwise it is marked `deleted_at
 (rolled back, ends with `CONSULTATION CHECK PASSED (36 checks)`). Open `/design/customer?screen=book`
 (and `dietitians`, `appointments`, `appointment`) in development to see the screens with sample data.
 
+### Onboarding, health goals and partner applications
+
+After the first sign-in a new customer (no work role, `profiles.onboarding_completed_at` empty) goes
+to `/onboarding`: "How will you use NutriChef?". "I want to eat well" opens `/onboarding/goals`
+(name if missing, delivery area by GPS or typed, goals, foods to avoid); "Start exploring" saves them
+and opens Home, "Skip" opens Home with nothing saved. Picking a work role ends onboarding and opens
+the application. Either way the person isn't sent to onboarding again. The delivery area is kept on
+`profiles.delivery_area` (+ optional map point); it is not a delivery address, checkout still asks for
+the full street address. Rules live in `src/lib/onboarding/core.ts`.
+
+**Health data is private.** `health_profiles` is readable and writable by its owner only: no admin
+(not even super admin) and no dietitian can read it. Customers change or remove it at
+`/profile/health`. Goals that touch a health condition (blood sugar, heart health) show a note that
+sends the customer to book a dietitian; the app and Nutri don't advise on conditions.
+
+`/apply/[role]` is the partner application in four steps: Details, the role's own step (Kitchen,
+Shop, Vehicle or Licence), Documents and Payout, then `/apply/[role]/sent` shows the review timeline.
+Fields, documents and checks per role are in `src/lib/applications/core.ts`. Documents upload from the
+browser to the private `private-documents` bucket under `<user id>/applications/<application id>/`;
+the server checks the file is in that folder before adding it. Payout details are stored in
+`role_applications.details.payout`. Applicants can't change an application after sending it (unless
+the team asks for more information) and can't approve it; there is one open application per role.
+Approving and creating the chef/vendor/rider/dietitian profile is the admin verification task.
+
+`supabase/tests/onboarding_check.sql` checks this (rolled back, ends with
+`ONBOARDING CHECK PASSED (18 checks)`). `/design/onboarding` previews every screen in development.
+
 ### Tests
 
 `npm test` runs the unit tests (redirect safety, landing app, admin section access, phone parsing,
 checkout totals, scheduling and address checks, order tracking steps, arrival estimate,
 delivery-code results, dietitian goal filters, consultation times and labels, cancel rules and the
-delete-account confirmation).
+delete-account confirmation, onboarding and partner application checks).
+
+checkout totals, scheduling and address checks, order tracking steps, arrival estimate and
+delivery-code results, onboarding and application checks).
 
 ## Database rules
 

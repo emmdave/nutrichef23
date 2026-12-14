@@ -1857,6 +1857,9 @@ export type Database = {
           avatar_path: string | null
           created_at: string
           deleted_at: string | null
+          delivery_area: string | null
+          delivery_lat: number | null
+          delivery_lng: number | null
           full_name: string | null
           id: string
           legacy_id: string | null
@@ -1871,6 +1874,9 @@ export type Database = {
           avatar_path?: string | null
           created_at?: string
           deleted_at?: string | null
+          delivery_area?: string | null
+          delivery_lat?: number | null
+          delivery_lng?: number | null
           full_name?: string | null
           id: string
           legacy_id?: string | null
@@ -1884,6 +1890,9 @@ export type Database = {
           avatar_path?: string | null
           created_at?: string
           deleted_at?: string | null
+          delivery_area?: string | null
+          delivery_lat?: number | null
+          delivery_lng?: number | null
           full_name?: string | null
           id?: string
           legacy_id?: string | null
