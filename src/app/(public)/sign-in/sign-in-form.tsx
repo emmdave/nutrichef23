@@ -8,16 +8,15 @@ import type { AuthError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { isValidEmail, normaliseNigerianPhone, type SignInMethod } from "@/lib/auth/methods";
 import { safeNextPath } from "@/lib/auth/redirects";
+import { buttonClasses } from "@/components/ui/button";
+import { inputClasses } from "@/components/ui/field";
 
 type CodeMethod = Exclude<SignInMethod, "google">;
 const RESEND_SECONDS = 60;
 
-const field =
-  "min-h-12 w-full rounded-input border border-border bg-card px-4 text-base text-ink outline-none placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/20";
-const primaryButton =
-  "inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-input bg-primary px-4 text-base font-semibold text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60";
-const altButton =
-  "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-input border border-border bg-card px-4 text-sm font-semibold text-ink outline-none hover:bg-background focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60";
+const field = inputClasses;
+const primaryButton = buttonClasses({ size: "xl", block: true });
+const altButton = buttonClasses({ variant: "secondary", className: "flex-1" });
 
 function friendlyError(error: AuthError): string {
   if (error.status === 429) return "Too many tries. Please wait a minute, then try again.";

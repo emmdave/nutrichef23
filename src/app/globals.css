@@ -14,6 +14,27 @@
   --color-orange: #ea580c;
   --color-orange-soft: #fff4e5;
   --color-danger: #b42318;
+
+  /* Quieter surfaces and lines seen across the canvas. */
+  --color-sunken: #efede7; /* segmented-control track, stock bars, row dividers */
+  --color-divider: #f0eee9; /* lines between rows inside a card or table */
+  --color-neutral-soft: #f1efea; /* neutral badges, filter tags, Nutri icon buttons */
+  --color-field-border: #d3d0c8; /* code-digit boxes */
+  --color-switch-off: #cfcbc2;
+  --color-chart: #cfe3d7; /* quiet bars in earnings charts */
+  --color-hero-muted: #bfe3cf; /* eyebrow text on the green hero card */
+
+  /* Status tones (badges and banners): soft background + readable text. */
+  --color-success-soft: #e3efe8;
+  --color-success-ink: #145c3e;
+  --color-warning-soft: #fff6db;
+  --color-warning-ink: #7a4f00;
+  --color-attention-soft: #fff1e6;
+  --color-attention-ink: #9a3412;
+  --color-danger-soft: #fde8e8;
+  --color-danger-ink: #9b1c1c;
+  --color-info-soft: #e8eef9;
+  --color-info-ink: #1e3a8a;
   /* Dark greens: Welcome screen and the admin sidebar. */
   --color-forest: #0f2a1f;
   --color-forest-active: #1b4a36;
@@ -25,6 +46,11 @@
   --radius-input: 12px;
   --radius-card: 16px;
   --radius-card-lg: 18px;
+  --radius-button: 14px; /* 44-48px buttons and icon buttons */
+  --radius-cta: 16px; /* 56px main call to action */
+  --radius-hero: 22px;
+
+  --shadow-float: 0 8px 24px rgb(16 35 27 / 0.28);
 }
 
 body {

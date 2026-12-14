@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import { buttonClasses } from "./button";
 
 export function EmptyState({
   Icon,
@@ -24,7 +25,6 @@ export function EmptyState({
   );
 }
 
-export const buttonPrimary =
-  "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-input bg-primary px-4 text-sm font-semibold text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60";
-export const buttonSecondary =
-  "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-input border border-border bg-card px-4 text-sm font-semibold text-ink outline-none hover:bg-background focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60";
+// Kept for existing callers; new code should use buttonClasses / ButtonLink from ./button.
+export const buttonPrimary = buttonClasses({ variant: "primary", block: true });
+export const buttonSecondary = buttonClasses({ variant: "secondary", block: true });
