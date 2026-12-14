@@ -80,9 +80,34 @@ admin browsing the customer app sees what customers see. A cart holds one kitche
 dish ids and quantities, and prices are read fresh (and re-checked at checkout). Open
 `/design/customer` in development to see the screens with sample data.
 
+### Cart and checkout (payments in test mode)
+
+`/cart` is the canvas "Checkout" screen: address, the dishes with quantity steppers, delivery time
+(as soon as possible, or scheduled 45 minutes to 7 days ahead, Lagos time), payment method and totals.
+`/cart/address` picks or adds the delivery address. Placing an order calls the database function
+`place_order`, which reads the saved cart and prices everything itself (dish prices, the service fee
+from `fee_configuration`, the delivery fee from `dispatch_config`); the screen shows the same delivery
+fee through `quote_delivery`, and the order is refused if the total the customer saw has changed.
+
+Payment is a separate step behind `src/lib/payments` (`PaymentProvider`). **Monnify is not connected
+yet.** Until it is, `PAYMENT_PROVIDER=test` (the default in development) confirms orders as **test
+orders**: `is_test = true`, `payment_status = 'unpaid'`, no money taken, shown as "Test order" to the
+customer and the kitchen. In production with `PAYMENT_PROVIDER` unset, checkout is switched off. The
+database also refuses test confirmations once `system_control.allow_test_payments` is false.
+
+**Adding Monnify (at launch):** add `src/lib/payments/monnify.ts` implementing `PaymentProvider`
+(`start()` initialises a transaction and returns `{ kind: "redirect", url }`), return it from
+`getPaymentProvider()` for `PAYMENT_PROVIDER=monnify`, and add a webhook route that verifies Monnify's
+signature, re-queries the transaction, then calls `confirm_order_payment(order, reference, amount,
+false)` with the service-role client. Then set `allow_test_payments` to false.
+
+`supabase/tests/checkout_check.sql` checks checkout the same way as the access-rule check below
+(rolled back, ends with `CHECKOUT CHECK PASSED (n checks)`).
+
 ### Tests
 
-`npm test` runs the unit tests (redirect safety, landing app, admin section access, phone parsing).
+`npm test` runs the unit tests (redirect safety, landing app, admin section access, phone parsing,
+checkout totals, scheduling and address checks).
 
 ## Database rules
 

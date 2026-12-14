@@ -1587,6 +1587,7 @@ export type Database = {
           dispute_state: Database["public"]["Enums"]["dispute_state"]
           distance_km: number | null
           id: string
+          is_test: boolean
           landmark: string | null
           legacy_id: string | null
           order_number: string
@@ -1632,6 +1633,7 @@ export type Database = {
           dispute_state?: Database["public"]["Enums"]["dispute_state"]
           distance_km?: number | null
           id?: string
+          is_test?: boolean
           landmark?: string | null
           legacy_id?: string | null
           order_number: string
@@ -1676,6 +1678,7 @@ export type Database = {
           dispute_state?: Database["public"]["Enums"]["dispute_state"]
           distance_km?: number | null
           id?: string
+          is_test?: boolean
           landmark?: string | null
           legacy_id?: string | null
           order_number?: string
@@ -2030,6 +2033,7 @@ export type Database = {
       }
       system_control: {
         Row: {
+          allow_test_payments: boolean
           id: boolean
           incident_note: string | null
           pause_new_orders: boolean
@@ -2039,6 +2043,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          allow_test_payments?: boolean
           id?: boolean
           incident_note?: string | null
           pause_new_orders?: boolean
@@ -2047,6 +2052,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          allow_test_payments?: boolean
           id?: boolean
           incident_note?: string | null
           pause_new_orders?: boolean
@@ -2260,6 +2266,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      confirm_order_payment: {
+        Args: {
+          p_amount: number
+          p_is_test: boolean
+          p_order_id: string
+          p_reference: string
+        }
+        Returns: undefined
+      }
       my_dietitian_recommendations: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2270,6 +2285,34 @@ export type Database = {
           goals: string[]
           id: string
           recommendations: string
+        }[]
+      }
+      place_order: {
+        Args: {
+          p_address_id: string
+          p_checkout_reference: string
+          p_expected_total?: number
+          p_note?: string
+          p_payment_method?: string
+          p_scheduled_for?: string
+        }
+        Returns: {
+          is_new: boolean
+          order_id: string
+          order_number: string
+          total: number
+        }[]
+      }
+      quote_delivery: {
+        Args: {
+          p_address_id: string
+          p_kitchen_id: string
+          p_kitchen_type: Database["public"]["Enums"]["vendor_type"]
+        }
+        Returns: {
+          distance_km: number
+          fee: number
+          too_far: boolean
         }[]
       }
     }
@@ -2555,4 +2598,3 @@ export const Constants = {
     },
   },
 } as const
-
