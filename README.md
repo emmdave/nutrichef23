@@ -118,7 +118,7 @@ the rider, the kitchen or any admin). The rider completes a delivery with the Se
 `verifyDeliveryCode(orderId, code)` in `src/lib/tracking/actions.ts`, which calls the database
 function `verify_delivery_code`: only the order's assigned rider, only after pickup, and five wrong
 codes lock it. Operations or support admins (or server code) can issue a new code with
-`reissue_delivery_code`, which also tells the customer. The rider app (task 10) adds the screen.
+`reissue_delivery_code`, which also tells the customer. The rider enters it on the active trip screen.
 
 `supabase/tests/delivery_code_check.sql` checks all of this the same way as the checkout check
 (rolled back, ends with `DELIVERY CODE CHECK PASSED (25 checks)`).
@@ -215,13 +215,51 @@ Today and Orders refresh every 20 seconds.
 `supabase/tests/chef_dashboard_check.sql` checks this (rolled back, ends with
 `CHEF DASHBOARD CHECK PASSED (52 checks)`). `/design/chef` previews every screen in development.
 
+### Rider app
+
+`/rider` (Home), `/rider/trips`, `/rider/earnings` and `/rider/account` have the bottom bar; the
+active trip `/rider/trip/[id]` and `/rider/trip/[id]/problem` don't. Screens follow the canvas: Home
+with the online panel and today's numbers, the new delivery offer over the map with a countdown, the
+active trip with the 3-step bar and code entry, and Earnings with the "Delivered!" banner.
+
+- **Online and dispatch.** Going online (`rider_set_online`) asks the phone for its position. While
+  online, Home calls `rider_ping` every 8 seconds (last position + "still here") and re-reads itself.
+  Each ping also runs a dispatch pass (`private.run_dispatch`), so offers move without a scheduled job;
+  a new delivery request (chef "Mark as ready") is dispatched straight away by a trigger.
+- **Offers.** A waiting delivery is offered to one rider at a time: the nearest available rider seen
+  in the last 2 minutes and not already on a trip or holding an offer. Riders without a fresh position
+  (or kitchens without a map pin) still qualify, after riders whose distance is known. An offer lasts
+  `dispatch_config.rider_offer_secs` (25). Declining or letting it run out passes it on and widens the
+  search one step from `initial_radius_km` (3) to `max_radius_km` (10) over `max_attempts` (5); a step
+  also widens after `acceptance_window_mins` (5) with nobody to offer it to. After
+  `alert_after_offers` (4) offers, or 15 minutes, operations admins and the customer are told once and
+  the search keeps going. Riders unseen for 15 minutes are switched offline.
+- **Trip.** Accepting (`rider_respond_to_offer`) assigns the order (status `rider_assigned`), tells
+  the customer and the kitchen, and opens the trip. At the kitchen the rider confirms pickup
+  (`rider_confirm_pickup`, status `picked_up`); from then on pings share their position with the
+  customer's tracking screen. The rider finishes by typing the customer's code (`verifyDeliveryCode`,
+  task 6). "Report a problem" (`rider_report_problem`) writes `delivery_problems` (rider, operations
+  and support can read it) and tells operations; before pickup the rider can hand the delivery back,
+  which puts it back in the search without them.
+- **Rider pay is a setting.** `commission_rates` row `rider` is NutriChef's share of the delivery fee
+  (20%, so the rider keeps 80%; `confirmed = false` until decided). The rider's pay is fixed on the
+  offer (`delivery_requests.rider_fee`) and written to `ledger_entries` (subject `rider`) on delivery,
+  test orders with `is_test`. Withdrawals stay off until payouts go live.
+- **Status only through functions.** Riders can no longer write `rider_status` directly; the
+  functions keep availability, the shift log (`rider_shifts`, for "Hours online") and the active
+  delivery in step.
+
+`supabase/tests/rider_app_check.sql` checks this (rolled back, ends with
+`RIDER APP CHECK PASSED (51 checks)`). `/design/rider` previews every screen in development.
+
 ### Tests
 
 `npm test` runs the unit tests (redirect safety, landing app, admin section access, phone parsing,
 checkout totals, scheduling and address checks, order tracking steps, arrival estimate,
 delivery-code results, dietitian goal filters, consultation times and labels, cancel rules and the
 delete-account confirmation, onboarding and partner application checks, chef order timing, earnings,
-document expiry, opening hours and dish checks).
+document expiry, opening hours and dish checks, rider offer countdown, trip steps, rider pay, hours
+online and weekly totals).
 
 ## Database rules
 

@@ -634,6 +634,65 @@ export type Database = {
           },
         ]
       }
+      delivery_problems: {
+        Row: {
+          created_at: string
+          delivery_request_id: string
+          handed_back: boolean
+          id: string
+          kind: string
+          note: string | null
+          order_id: string
+          resolved_at: string | null
+          rider_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          delivery_request_id: string
+          handed_back?: boolean
+          id?: string
+          kind: string
+          note?: string | null
+          order_id: string
+          resolved_at?: string | null
+          rider_id: string
+        }
+        Update: {
+          created_at?: string
+          delivery_request_id?: string
+          handed_back?: boolean
+          id?: string
+          kind?: string
+          note?: string | null
+          order_id?: string
+          resolved_at?: string | null
+          rider_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_problems_delivery_request_id_fkey"
+            columns: ["delivery_request_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_problems_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_problems_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       delivery_requests: {
         Row: {
           accepted_at: string | null
@@ -653,7 +712,9 @@ export type Database = {
           id: string
           no_rider_notified_at: string | null
           offer_expires_at: string | null
+          offered_at: string | null
           offered_rider_id: string | null
+          offers_sent: number
           on_the_way_at: string | null
           order_id: string
           order_number: string
@@ -664,6 +725,7 @@ export type Database = {
           provider_name: string
           provider_user_id: string
           rejected_rider_ids: string[]
+          rider_fee: number | null
           rider_lat: number | null
           rider_lng: number | null
           rider_location_at: string | null
@@ -693,7 +755,9 @@ export type Database = {
           id?: string
           no_rider_notified_at?: string | null
           offer_expires_at?: string | null
+          offered_at?: string | null
           offered_rider_id?: string | null
+          offers_sent?: number
           on_the_way_at?: string | null
           order_id: string
           order_number: string
@@ -704,6 +768,7 @@ export type Database = {
           provider_name: string
           provider_user_id: string
           rejected_rider_ids?: string[]
+          rider_fee?: number | null
           rider_lat?: number | null
           rider_lng?: number | null
           rider_location_at?: string | null
@@ -732,7 +797,9 @@ export type Database = {
           id?: string
           no_rider_notified_at?: string | null
           offer_expires_at?: string | null
+          offered_at?: string | null
           offered_rider_id?: string | null
+          offers_sent?: number
           on_the_way_at?: string | null
           order_id?: string
           order_number?: string
@@ -743,6 +810,7 @@ export type Database = {
           provider_name?: string
           provider_user_id?: string
           rejected_rider_ids?: string[]
+          rider_fee?: number | null
           rider_lat?: number | null
           rider_lng?: number | null
           rider_location_at?: string | null
@@ -1035,6 +1103,7 @@ export type Database = {
       dispatch_config: {
         Row: {
           acceptance_window_mins: number
+          alert_after_offers: number
           auto_expand_radius: boolean
           chef_response_mins: number
           delivery_base_fee: number
@@ -1046,6 +1115,7 @@ export type Database = {
           max_radius_km: number
           min_delivery_fee: number
           per_km_fee: number
+          rider_offer_secs: number
           road_distance_multiplier: number
           stale_location_mins: number
           updated_at: string
@@ -1053,6 +1123,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           acceptance_window_mins?: number
+          alert_after_offers?: number
           auto_expand_radius?: boolean
           chef_response_mins?: number
           delivery_base_fee?: number
@@ -1064,12 +1135,14 @@ export type Database = {
           max_radius_km?: number
           min_delivery_fee?: number
           per_km_fee?: number
+          rider_offer_secs?: number
           road_distance_multiplier?: number
           stale_location_mins?: number
           updated_at?: string
         }
         Update: {
           acceptance_window_mins?: number
+          alert_after_offers?: number
           auto_expand_radius?: boolean
           chef_response_mins?: number
           delivery_base_fee?: number
@@ -1081,6 +1154,7 @@ export type Database = {
           max_radius_km?: number
           min_delivery_fee?: number
           per_km_fee?: number
+          rider_offer_secs?: number
           road_distance_multiplier?: number
           stale_location_mins?: number
           updated_at?: string
@@ -1969,13 +2043,45 @@ export type Database = {
         }
         Relationships: []
       }
+      rider_shifts: {
+        Row: {
+          ended_at: string | null
+          id: string
+          started_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ended_at?: string | null
+          id?: string
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          ended_at?: string | null
+          id?: string
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rider_shifts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rider_status: {
         Row: {
           active_delivery_id: string | null
           availability: Database["public"]["Enums"]["rider_availability"]
+          last_seen_at: string | null
           lat: number | null
           lng: number | null
           location_updated_at: string | null
+          online_since: string | null
           updated_at: string
           user_id: string
           vehicle_type: Database["public"]["Enums"]["vehicle_type"]
@@ -1984,9 +2090,11 @@ export type Database = {
         Insert: {
           active_delivery_id?: string | null
           availability?: Database["public"]["Enums"]["rider_availability"]
+          last_seen_at?: string | null
           lat?: number | null
           lng?: number | null
           location_updated_at?: string | null
+          online_since?: string | null
           updated_at?: string
           user_id?: string
           vehicle_type?: Database["public"]["Enums"]["vehicle_type"]
@@ -1994,9 +2102,11 @@ export type Database = {
         Update: {
           active_delivery_id?: string | null
           availability?: Database["public"]["Enums"]["rider_availability"]
+          last_seen_at?: string | null
           lat?: number | null
           lng?: number | null
           location_updated_at?: string | null
+          online_since?: string | null
           updated_at?: string
           user_id?: string
           vehicle_type?: Database["public"]["Enums"]["vehicle_type"]
@@ -2515,6 +2625,35 @@ export type Database = {
       reissue_delivery_code: {
         Args: { p_order_id: string }
         Returns: undefined
+      }
+      rider_busy_area: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          area: string
+          requests: number
+        }[]
+      }
+      rider_confirm_pickup: { Args: { p_request_id: string }; Returns: string }
+      rider_ping: {
+        Args: { p_lat?: number; p_lng?: number }
+        Returns: undefined
+      }
+      rider_report_problem: {
+        Args: {
+          p_hand_back?: boolean
+          p_kind: string
+          p_note?: string
+          p_request_id: string
+        }
+        Returns: string
+      }
+      rider_respond_to_offer: {
+        Args: { p_accept: boolean; p_request_id: string }
+        Returns: string
+      }
+      rider_set_online: {
+        Args: { p_lat?: number; p_lng?: number; p_online: boolean }
+        Returns: string
       }
       verify_delivery_code: {
         Args: { p_code: string; p_order_id: string }
