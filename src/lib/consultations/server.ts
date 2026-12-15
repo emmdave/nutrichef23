@@ -143,6 +143,7 @@ export type AppointmentSummary = {
   id: string;
   reference: string;
   dietitianId: string;
+  dietitianUserId: string;
   dietitianName: string;
   type: "chat" | "voice" | "video";
   scheduledAt: string;
@@ -158,12 +159,13 @@ export type AppointmentSummary = {
 };
 
 const APPT_COLUMNS =
-  "id, booking_reference, dietitian_profile_id, dietitian_name, consultation_type, scheduled_at, duration_minutes, status, consultation_fee, service_fee, total, is_test, payment_status, refund_status, cancellation_reason";
+  "id, booking_reference, dietitian_profile_id, dietitian_user_id, dietitian_name, consultation_type, scheduled_at, duration_minutes, status, consultation_fee, service_fee, total, is_test, payment_status, refund_status, cancellation_reason";
 
 type ApptRow = {
   id: string;
   booking_reference: string;
   dietitian_profile_id: string;
+  dietitian_user_id: string;
   dietitian_name: string | null;
   consultation_type: "chat" | "voice" | "video";
   scheduled_at: string;
@@ -183,6 +185,7 @@ function toAppointment(row: ApptRow): AppointmentSummary {
     id: row.id,
     reference: row.booking_reference,
     dietitianId: row.dietitian_profile_id,
+    dietitianUserId: row.dietitian_user_id,
     dietitianName: row.dietitian_name?.trim() || "Your dietitian",
     type: row.consultation_type,
     scheduledAt: row.scheduled_at,

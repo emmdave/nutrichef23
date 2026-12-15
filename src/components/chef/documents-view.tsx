@@ -33,7 +33,7 @@ const TONE: Record<DocumentState, "success" | "attention" | "danger" | "neutral"
  * Upload a renewed or replacement document. Files go straight to the private documents bucket in
  * the chef's own folder; the verification team reviews them. Nobody else can open them.
  */
-export function DocumentsView({ userId, documents, role = "chef" }: { userId: string; documents: DocumentSummary[]; role?: "chef" | "fruit_and_blend" }) {
+export function DocumentsView({ userId, documents, role = "chef" }: { userId: string; documents: DocumentSummary[]; role?: "chef" | "fruit_and_blend" | "dietitian" }) {
   return (
     <div className="flex flex-col gap-3.5 px-5 pb-10">
       <p className="text-sm text-muted">Only NutriChef&apos;s verification team can see these. They&apos;re never shown to customers.</p>
@@ -44,7 +44,7 @@ export function DocumentsView({ userId, documents, role = "chef" }: { userId: st
   );
 }
 
-function DocumentCard({ userId, doc, role }: { userId: string; doc: DocumentSummary; role: "chef" | "fruit_and_blend" }) {
+function DocumentCard({ userId, doc, role }: { userId: string; doc: DocumentSummary; role: "chef" | "fruit_and_blend" | "dietitian" }) {
   const { def, state, note, expiresAt } = doc;
   const input = useRef<HTMLInputElement>(null);
   const [expiry, setExpiry] = useState("");

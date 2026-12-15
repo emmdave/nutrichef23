@@ -313,6 +313,7 @@ export type Database = {
           created_at: string
           flag_reason: string | null
           id: string
+          meal_plan_id: string | null
           review_note: string | null
           reviewed: boolean
           sender_id: string
@@ -327,6 +328,7 @@ export type Database = {
           created_at?: string
           flag_reason?: string | null
           id?: string
+          meal_plan_id?: string | null
           review_note?: string | null
           reviewed?: boolean
           sender_id: string
@@ -340,6 +342,7 @@ export type Database = {
           created_at?: string
           flag_reason?: string | null
           id?: string
+          meal_plan_id?: string | null
           review_note?: string | null
           reviewed?: boolean
           sender_id?: string
@@ -349,6 +352,13 @@ export type Database = {
           thread_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "chat_messages_meal_plan_id_fkey"
+            columns: ["meal_plan_id"]
+            isOneToOne: false
+            referencedRelation: "meal_plans"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "chat_messages_sender_id_fkey"
             columns: ["sender_id"]
@@ -1304,6 +1314,40 @@ export type Database = {
           },
         ]
       }
+      health_shares: {
+        Row: {
+          created_at: string
+          dietitian_user_id: string
+          patient_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dietitian_user_id: string
+          patient_id?: string
+        }
+        Update: {
+          created_at?: string
+          dietitian_user_id?: string
+          patient_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_shares_dietitian_user_id_fkey"
+            columns: ["dietitian_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "health_shares_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ledger_entries: {
         Row: {
           created_at: string
@@ -1391,6 +1435,7 @@ export type Database = {
           allergies: string[]
           assigned_by_dietitian_id: string | null
           budget_per_day: number | null
+          calories_per_day: number | null
           created_at: string
           days: NonNullable<Json>
           dietary_instructions: string | null
@@ -1415,6 +1460,7 @@ export type Database = {
           allergies?: string[]
           assigned_by_dietitian_id?: string | null
           budget_per_day?: number | null
+          calories_per_day?: number | null
           created_at?: string
           days?: NonNullable<Json>
           dietary_instructions?: string | null
@@ -1438,6 +1484,7 @@ export type Database = {
           allergies?: string[]
           assigned_by_dietitian_id?: string | null
           budget_per_day?: number | null
+          calories_per_day?: number | null
           created_at?: string
           days?: NonNullable<Json>
           dietary_instructions?: string | null
@@ -1474,10 +1521,22 @@ export type Database = {
         ]
       }
       menu_item_ingredients: {
-        Row: { amount: number; ingredient_id: string; menu_item_id: string }
+        Row: {
+          amount: number
+          ingredient_id: string
+          menu_item_id: string
+        }
         ComputedFields: never
-        Insert: { amount?: number; ingredient_id: string; menu_item_id: string }
-        Update: { amount?: number; ingredient_id?: string; menu_item_id?: string }
+        Insert: {
+          amount?: number
+          ingredient_id: string
+          menu_item_id: string
+        }
+        Update: {
+          amount?: number
+          ingredient_id?: string
+          menu_item_id?: string
+        }
         Relationships: [
           {
             foreignKeyName: "menu_item_ingredients_ingredient_id_fkey"
@@ -1510,6 +1569,7 @@ export type Database = {
           id: string
           image_url: string | null
           ingredients: string[]
+          ingredients_short: boolean
           is_available: boolean
           legacy_id: string | null
           name: string
@@ -1523,7 +1583,6 @@ export type Database = {
           sugar: number | null
           updated_at: string
           vendor_profile_id: string | null
-          ingredients_short: boolean
         }
         ComputedFields: never
         Insert: {
@@ -1540,6 +1599,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           ingredients?: string[]
+          ingredients_short?: boolean
           is_available?: boolean
           legacy_id?: string | null
           name: string
@@ -1553,7 +1613,6 @@ export type Database = {
           sugar?: number | null
           updated_at?: string
           vendor_profile_id?: string | null
-          ingredients_short?: boolean
         }
         Update: {
           additional_images?: string[]
@@ -1569,6 +1628,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           ingredients?: string[]
+          ingredients_short?: boolean
           is_available?: boolean
           legacy_id?: string | null
           name?: string
@@ -1582,7 +1642,6 @@ export type Database = {
           sugar?: number | null
           updated_at?: string
           vendor_profile_id?: string | null
-          ingredients_short?: boolean
         }
         Relationships: [
           {
@@ -1673,8 +1732,43 @@ export type Database = {
           },
         ]
       }
+      order_ingredient_use: {
+        Row: {
+          amount: number
+          ingredient_id: string
+          order_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          ingredient_id: string
+          order_id: string
+        }
+        Update: {
+          amount?: number
+          ingredient_id?: string
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_ingredient_use_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_ingredient_use_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
+          blend_ingredient_ids: string[] | null
           customizations: string | null
           id: string
           instructions: string | null
@@ -1684,10 +1778,10 @@ export type Database = {
           quantity: number
           size: string | null
           unit_price: number
-          blend_ingredient_ids: string[] | null
         }
         ComputedFields: never
         Insert: {
+          blend_ingredient_ids?: string[] | null
           customizations?: string | null
           id?: string
           instructions?: string | null
@@ -1697,9 +1791,9 @@ export type Database = {
           quantity: number
           size?: string | null
           unit_price: number
-          blend_ingredient_ids?: string[] | null
         }
         Update: {
+          blend_ingredient_ids?: string[] | null
           customizations?: string | null
           id?: string
           instructions?: string | null
@@ -1709,7 +1803,6 @@ export type Database = {
           quantity?: number
           size?: string | null
           unit_price?: number
-          blend_ingredient_ids?: string[] | null
         }
         Relationships: [
           {
@@ -2393,6 +2486,7 @@ export type Database = {
           closing_time: string | null
           cover_url: string | null
           created_at: string
+          custom_blend_price: number | null
           delivery_available: boolean
           description: string | null
           email: string | null
@@ -2413,7 +2507,6 @@ export type Database = {
           updated_at: string
           user_id: string
           verification_status: Database["public"]["Enums"]["verification_status"]
-          custom_blend_price: number | null
         }
         ComputedFields: never
         Insert: {
@@ -2424,6 +2517,7 @@ export type Database = {
           closing_time?: string | null
           cover_url?: string | null
           created_at?: string
+          custom_blend_price?: number | null
           delivery_available?: boolean
           description?: string | null
           email?: string | null
@@ -2444,7 +2538,6 @@ export type Database = {
           updated_at?: string
           user_id: string
           verification_status?: Database["public"]["Enums"]["verification_status"]
-          custom_blend_price?: number | null
         }
         Update: {
           business_address?: string | null
@@ -2454,6 +2547,7 @@ export type Database = {
           closing_time?: string | null
           cover_url?: string | null
           created_at?: string
+          custom_blend_price?: number | null
           delivery_available?: boolean
           description?: string | null
           email?: string | null
@@ -2474,7 +2568,6 @@ export type Database = {
           updated_at?: string
           user_id?: string
           verification_status?: Database["public"]["Enums"]["verification_status"]
-          custom_blend_price?: number | null
         }
         Relationships: [
           {
@@ -2673,6 +2766,10 @@ export type Database = {
           starts_at: string
         }[]
       }
+      dietitian_update_session: {
+        Args: { p_action: string; p_appointment_id: string }
+        Returns: Database["public"]["Enums"]["appointment_status"]
+      }
       my_dietitian_recommendations: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2683,6 +2780,20 @@ export type Database = {
           goals: string[]
           id: string
           recommendations: string
+        }[]
+      }
+      patient_health_for_dietitian: {
+        Args: { p_patient: string }
+        Returns: {
+          activity_level: string
+          age: number
+          avoided_foods: string[]
+          goals: string[]
+          height_cm: number
+          sex: string
+          shared: boolean
+          updated_at: string
+          weight_kg: number
         }[]
       }
       place_order: {
@@ -2746,11 +2857,11 @@ export type Database = {
         Args: { p_lat?: number; p_lng?: number; p_online: boolean }
         Returns: string
       }
-      verify_delivery_code: {
-        Args: { p_code: string; p_order_id: string }
+      send_chat_message: {
+        Args: { p_body: string; p_meal_plan_id?: string; p_thread_id: string }
         Returns: {
-          attempts_left: number
-          result: string
+          message_id: string
+          status: string
         }[]
       }
       vendor_adjust_stock: {
@@ -2761,6 +2872,13 @@ export type Database = {
       vendor_respond_to_order: {
         Args: { p_accept: boolean; p_order_id: string; p_reason?: string }
         Returns: string
+      }
+      verify_delivery_code: {
+        Args: { p_code: string; p_order_id: string }
+        Returns: {
+          attempts_left: number
+          result: string
+        }[]
       }
     }
     Enums: {

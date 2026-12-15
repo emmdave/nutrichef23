@@ -8,7 +8,14 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { TransactionRow } from "@/components/ui/list";
 
 /** Chef · Earnings: balance card, this week's chart and money in and out. */
-export function EarningsView({ earnings, now }: { earnings: Earnings; now: Date }) {
+// Words that differ between kitchens (orders, released after delivery) and dietitians (consultations).
+const WORDS = {
+  order: { item: "Order", released: "Released after delivery", tests: "Test orders", sales: "sales", extraFees: "delivery and service fees", empty: "Each delivered order" },
+  consultation: { item: "Consultation", released: "Released after each session", tests: "Test bookings", sales: "consultation fees", extraFees: "service fees", empty: "Each completed consultation" },
+} as const;
+
+export function EarningsView({ earnings, now, source = "order" }: { earnings: Earnings; now: Date; source?: "order" | "consultation" }) {
+  const w = WORDS[source];
   const { entries, withdrawals, pendingSubtotals, rate, payoutAccount } = earnings;
   const summary = earningsSummary(entries, withdrawals, pendingSubtotals, rate);
   // Before launch every order is a test order: chart them so the screen shows the week's work.
@@ -22,7 +29,7 @@ export function EarningsView({ earnings, now }: { earnings: Earnings; now: Date 
     ...entries.slice(0, 20).map((e) => ({
       key: `e-${e.id}`,
       at: e.createdAt,
-      title: e.orderNumber ? `Order #${e.orderNumber}` : "Order",
+      title: e.orderNumber ? (source === "order" ? `Order #${e.orderNumber}` : `${w.item} ${e.orderNumber}`) : w.item,
       subtitle: `${shortWhen(new Date(e.createdAt), now)} · after ${formatRate(e.feeRate ?? rate)} fee${e.isTest ? " · Test, not paid out" : ""}${e.status === "reversed" ? " · Reversed" : ""}`,
       amount: formatNaira(e.net, { sign: true }),
       direction: "in" as const,
@@ -50,9 +57,9 @@ export function EarningsView({ earnings, now }: { earnings: Earnings; now: Date 
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-xs text-white/70">
           <span>Pending: {formatNaira(summary.pending)}</span>
-          <span>Released after delivery</span>
+          <span>{w.released}</span>
         </div>
-        {summary.test > 0 ? <p className="text-xs text-white/70">Test orders: {formatNaira(summary.test)} (practice only, never paid out)</p> : null}
+        {summary.test > 0 ? <p className="text-xs text-white/70">{w.tests}: {formatNaira(summary.test)} (practice only, never paid out)</p> : null}
         <div className="grid grid-cols-[1.3fr_1fr] gap-2.5">
           <button
             type="button"
@@ -67,14 +74,14 @@ export function EarningsView({ earnings, now }: { earnings: Earnings; now: Date 
           </span>
         </div>
         <p id="withdraw-note" className="text-xs text-white/70">
-          Withdrawals open when card payments go live. NutriChef keeps {formatRate(rate)} of your sales; delivery and service fees aren&apos;t part of your earnings.
+          Withdrawals open when card payments go live. NutriChef keeps {formatRate(rate)} of your {w.sales}; {w.extraFees} aren&apos;t part of your earnings.
         </p>
       </section>
 
       <Card padding="lg" as="section" aria-labelledby="week-heading">
         <div className="flex items-baseline justify-between">
           <h2 id="week-heading" className="text-[15px] font-extrabold text-ink">
-            This week{onlyTest ? " (test orders)" : ""}
+            This week{onlyTest ? ` (${w.tests.toLowerCase()})` : ""}
           </h2>
           <p className="text-sm font-extrabold tabular-nums text-ink">{formatNaira(weekTotal)}</p>
         </div>
@@ -110,7 +117,7 @@ export function EarningsView({ earnings, now }: { earnings: Earnings; now: Date 
         </Card>
       ) : (
         <EmptyState Icon={Wallet} title="No earnings yet">
-          Each delivered order adds your share here, after the {formatRate(rate)} NutriChef fee.
+          {w.empty} adds your share here, after the {formatRate(rate)} NutriChef fee.
         </EmptyState>
       )}
     </main>
