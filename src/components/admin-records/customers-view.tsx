@@ -13,7 +13,7 @@ import {
   type CustomerStats,
 } from "@/lib/admin-records/core";
 import { formatNaira } from "@/lib/format";
-import { AdminHeader } from "./admin-header";
+import { AdminHeader } from "@/components/admin/admin-header";
 import { SuspendForm } from "./suspend-form";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -50,7 +50,7 @@ export function CustomersView({
     <>
       <AdminHeader
         title="Customers"
-        description="Accounts, orders and support history"
+        subtitle="Accounts, orders and support history"
         actions={
           <form role="search" action={basePath} className="w-full sm:w-[310px]">
             <SearchField label="Search customers" name="q" defaultValue={params.q} placeholder="Search name, phone or email" />

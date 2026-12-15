@@ -11,7 +11,7 @@ import {
   type AuditEntry,
   type AuditFilters,
 } from "@/lib/admin-records/core";
-import { AdminHeader } from "./admin-header";
+import { AdminHeader } from "@/components/admin/admin-header";
 import { AuditFiltersBar } from "./audit-filters";
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
@@ -41,7 +41,7 @@ export function AuditView({
     <>
       <AdminHeader
         title="Audit log"
-        description="Every sensitive action by admins and the system. Entries can't be edited or deleted."
+        subtitle="Every sensitive action by admins and the system. Entries can't be edited or deleted."
         actions={
           total ? (
             <a href={exportHref} className={buttonClasses({ variant: "secondary", size: "md" })} download>

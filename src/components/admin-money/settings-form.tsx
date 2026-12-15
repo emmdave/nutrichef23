@@ -3,7 +3,7 @@
 import { useActionState, useRef } from "react";
 import { saveSettings, type SettingsFormState } from "@/lib/admin-money/actions";
 import type { Settings, SettingsField } from "@/lib/admin-money/core";
-import { AdminHeader } from "@/components/admin-records/admin-header";
+import { AdminHeader } from "@/components/admin/admin-header";
 import { Banner } from "@/components/ui/banner";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/controls";
@@ -43,7 +43,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
     <form ref={form} action={action} noValidate>
       <AdminHeader
         title="Fees & settings"
-        description="Changes apply from the moment you save and are recorded in the audit log"
+        subtitle="Changes apply from the moment you save and are recorded in the audit log"
         actions={
           <>
             <Button variant="secondary" size="md" onClick={() => form.current?.reset()}>

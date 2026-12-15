@@ -16,7 +16,7 @@ import {
 } from "@/lib/admin-money/core";
 import { adminWhen } from "@/lib/admin-records/core";
 import { formatNaira } from "@/lib/format";
-import { AdminHeader } from "@/components/admin-records/admin-header";
+import { AdminHeader } from "@/components/admin/admin-header";
 import { Badge } from "@/components/ui/badge";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
@@ -62,7 +62,7 @@ export function PayoutsView({
     <>
       <AdminHeader
         title="Payouts"
-        description="Withdrawals from chefs, vendors, riders and dietitians · sent through Monnify"
+        subtitle="Withdrawals from chefs, vendors, riders and dietitians · sent through Monnify"
         actions={
           tab === "waiting" ? (
             <Button
