@@ -96,6 +96,20 @@ describe("money", () => {
     expect(s.test).toBe(5000);
   });
 
+  it("holds back withdrawals still waiting for finance, not failed ones", () => {
+    const s = earningsSummary(
+      [entry({ net: 10000 })],
+      [
+        { id: "a", amount: 1000, status: "requested", createdAt: "2026-12-14T10:00:00Z" },
+        { id: "b", amount: 2000, status: "on_hold", createdAt: "2026-12-14T10:00:00Z" },
+        { id: "c", amount: 4000, status: "failed", createdAt: "2026-12-14T10:00:00Z" },
+      ],
+      [],
+      10,
+    );
+    expect(s.available).toBe(7000);
+  });
+
   it("buckets the week Monday to Sunday in Lagos time", () => {
     const now = at("2026-12-18T10:00:00Z"); // Friday
     expect(startOfLagosWeek(now).toISOString()).toBe("2026-12-13T23:00:00.000Z"); // Mon 00:00 Lagos

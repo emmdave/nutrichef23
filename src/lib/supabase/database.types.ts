@@ -2139,6 +2139,8 @@ export type Database = {
           onboarding_completed_at: string | null
           onboarding_step: string | null
           phone: string | null
+          suspended_at: string | null
+          suspended_reason: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -2156,6 +2158,8 @@ export type Database = {
           onboarding_completed_at?: string | null
           onboarding_step?: string | null
           phone?: string | null
+          suspended_at?: string | null
+          suspended_reason?: string | null
           updated_at?: string
         }
         Update: {
@@ -2172,6 +2176,8 @@ export type Database = {
           onboarding_completed_at?: string | null
           onboarding_step?: string | null
           phone?: string | null
+          suspended_at?: string | null
+          suspended_reason?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -2591,6 +2597,28 @@ export type Database = {
           },
         ]
       }
+      verification_config: {
+        Row: {
+          hide_on_expiry: boolean
+          id: boolean
+          reminder_days: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          hide_on_expiry?: boolean
+          id?: boolean
+          reminder_days?: number
+          updated_at?: string
+        }
+        Update: {
+          hide_on_expiry?: boolean
+          id?: boolean
+          reminder_days?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       verification_documents: {
         Row: {
           created_at: string
@@ -2666,9 +2694,15 @@ export type Database = {
           bank_name: string | null
           covered_entries: NonNullable<Json>
           created_at: string
+          failure_reason: string | null
           id: string
+          is_test: boolean
           note: string | null
+          paid_at: string | null
           reference: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
           status: Database["public"]["Enums"]["withdrawal_status"]
           subject_name: string | null
           subject_type: string
@@ -2683,9 +2717,15 @@ export type Database = {
           bank_name?: string | null
           covered_entries?: NonNullable<Json>
           created_at?: string
+          failure_reason?: string | null
           id?: string
+          is_test?: boolean
           note?: string | null
+          paid_at?: string | null
           reference?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           status?: Database["public"]["Enums"]["withdrawal_status"]
           subject_name?: string | null
           subject_type: string
@@ -2699,9 +2739,15 @@ export type Database = {
           bank_name?: string | null
           covered_entries?: NonNullable<Json>
           created_at?: string
+          failure_reason?: string | null
           id?: string
+          is_test?: boolean
           note?: string | null
+          paid_at?: string | null
           reference?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           status?: Database["public"]["Enums"]["withdrawal_status"]
           subject_name?: string | null
           subject_type?: string
@@ -2709,6 +2755,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "withdrawals_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "withdrawals_subject_user_id_fkey"
             columns: ["subject_user_id"]
@@ -2763,6 +2816,103 @@ export type Database = {
         Args: { p_approve: boolean; p_document_id: string; p_note?: string }
         Returns: string
       }
+      admin_audit_entries: {
+        Args: {
+          p_action?: string
+          p_days?: number
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_who?: string
+        }
+        Returns: {
+          action: string
+          actor_email: string
+          actor_id: string
+          actor_name: string
+          created_at: string
+          details: Json
+          id: number
+          target_id: string
+          target_type: string
+          total_count: number
+        }[]
+      }
+      admin_customer_detail: { Args: { p_id: string }; Returns: Json }
+      admin_customer_stats: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_customers: {
+        Args: { p_limit?: number; p_offset?: number; p_search?: string }
+        Returns: {
+          area: string
+          email: string
+          full_name: string
+          id: string
+          joined_at: string
+          last_order_at: string
+          open_complaints: number
+          orders_count: number
+          phone: string
+          suspended: boolean
+          total_count: number
+        }[]
+      }
+      admin_grant_admin: {
+        Args: {
+          p_email: string
+          p_role: Database["public"]["Enums"]["admin_role"]
+        }
+        Returns: string
+      }
+      admin_log_audit_export: {
+        Args: { p_filters: Json; p_rows: number }
+        Returns: undefined
+      }
+      admin_payout_stats: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_payouts: {
+        Args: { p_tab: string }
+        Returns: {
+          account_last4: string
+          amount: number
+          bank_name: string
+          failure_reason: string
+          id: string
+          is_test: boolean
+          ledger_ok: boolean
+          note: string
+          own: boolean
+          paid_at: string
+          payee_id: string
+          payee_name: string
+          reference: string
+          requested_at: string
+          reviewed_at: string
+          reviewer_name: string
+          role: string
+          status: string
+        }[]
+      }
+      admin_remove_admin: { Args: { p_user_id: string }; Returns: undefined }
+      admin_review_withdrawal: {
+        Args: { p_action: string; p_id: string; p_note?: string }
+        Returns: string
+      }
+      admin_set_customer_suspended: {
+        Args: { p_id: string; p_reason?: string; p_suspend: boolean }
+        Returns: undefined
+      }
+      admin_settings: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_team: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          admin_role: string
+          email: string
+          full_name: string
+          granted_at: string
+          is_me: boolean
+          user_id: string
+        }[]
+      }
+      admin_update_settings: { Args: { p: Json }; Returns: Json }
       book_consultation: {
         Args: {
           p_checkout_reference: string
@@ -2785,6 +2935,16 @@ export type Database = {
       chef_mark_ready: { Args: { p_order_id: string }; Returns: string }
       chef_respond_to_order: {
         Args: { p_accept: boolean; p_order_id: string; p_reason?: string }
+        Returns: string
+      }
+      complete_withdrawal: {
+        Args: {
+          p_id: string
+          p_is_test: boolean
+          p_ok: boolean
+          p_reason: string
+          p_reference: string
+        }
         Returns: string
       }
       confirm_appointment_payment: {
@@ -2880,6 +3040,7 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: undefined
       }
+      request_withdrawal: { Args: { p_subject_type: string }; Returns: string }
       rider_busy_area: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3005,7 +3166,12 @@ export type Database = {
         | "rejected"
         | "expired"
         | "suspended"
-      withdrawal_status: "processing" | "completed" | "failed"
+      withdrawal_status:
+        | "requested"
+        | "on_hold"
+        | "processing"
+        | "completed"
+        | "failed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -3211,7 +3377,13 @@ export const Constants = {
         "expired",
         "suspended",
       ],
-      withdrawal_status: ["processing", "completed", "failed"],
+      withdrawal_status: [
+        "requested",
+        "on_hold",
+        "processing",
+        "completed",
+        "failed",
+      ],
     },
   },
 } as const

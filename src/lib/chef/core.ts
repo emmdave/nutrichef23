@@ -163,7 +163,18 @@ export type LedgerEntry = {
   createdAt: string;
 };
 
-export type Withdrawal = { id: string; amount: number; status: "processing" | "completed" | "failed"; createdAt: string };
+export type Withdrawal = {
+  id: string;
+  amount: number;
+  /** requested and on_hold wait for a finance admin; processing is approved and on its way. */
+  status: "requested" | "on_hold" | "processing" | "completed" | "failed";
+  createdAt: string;
+};
+
+/** Withdrawals still holding money back from the available balance. */
+export function isOpenWithdrawal(w: Pick<Withdrawal, "status">): boolean {
+  return w.status === "requested" || w.status === "on_hold" || w.status === "processing";
+}
 
 export type EarningsSummary = {
   /** Real (not test) earnings released after delivery and not yet paid out or being paid out. */
@@ -178,7 +189,7 @@ export function earningsSummary(entries: LedgerEntry[], withdrawals: Withdrawal[
   const released = entries
     .filter((e) => !e.isTest && e.status === "eligible")
     .reduce((sum, e) => sum + Math.max(0, e.net - e.paid), 0);
-  const processing = withdrawals.filter((w) => w.status === "processing").reduce((sum, w) => sum + w.amount, 0);
+  const processing = withdrawals.filter(isOpenWithdrawal).reduce((sum, w) => sum + w.amount, 0);
   return {
     available: Math.max(0, round2(released - processing)),
     pending: round2(pendingSubtotals.reduce((sum, s) => sum + chefShare(s, rate), 0)),

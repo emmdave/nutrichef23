@@ -314,6 +314,34 @@ Patients: `/messages` and `/messages/[id]` (chat with their dietitian), `/meal-p
 `DIETITIAN DASHBOARD CHECK PASSED (n checks)`). `/design/dietitian` previews every screen in
 development, including the patient's side.
 
+### Admin: payouts, audit log, customers, fees & settings
+
+`/admin/payouts` (finance, `?tab=waiting|on_hold|paid|failed`), `/admin/audit-log` (`?q=&who=&action=&days=&page=`,
+plus `/admin/audit-log/export` for CSV), `/admin/customers` (operations and support, `?q=&page=&id=`) and
+`/admin/settings` (owners). Migration `20261215000003_admin_money_records.sql`.
+
+- **Withdrawals.** `request_withdrawal(role)` asks for every released, unclaimed, real (not test)
+  earning; one open request per role. Finance reviews with `admin_review_withdrawal`: approve, hold
+  (needs a note), release a hold, retry a failed transfer. Nobody can approve their own request, and
+  a request is only approvable while its ledger entries still add up ("Matches earnings"). Approved
+  withdrawals wait as "Sending" until Monnify transfers exist: at launch `src/lib/payments/payouts.ts`
+  sends the transfer and the webhook calls `complete_withdrawal` (service role), which marks the
+  ledger entries paid. The partner apps' Withdraw button is still off until then.
+- **Audit log.** `private.write_audit` records the admin's id and email. Every payout step, customer
+  suspension, settings change (also direct table edits, by trigger), admin team change and CSV export
+  is logged; released earnings are logged as System rows.
+- **Customers.** `admin_customers` / `admin_customer_detail` return account, order and complaint facts
+  only, never health goals, shares or dietitian notes. Operations can suspend (with a reason): a
+  suspended customer can't place orders or book. "Refund order" opens the order in Orders & dispatch.
+- **Fees & settings.** `admin_update_settings` saves commission rates, the rider's share, service fee,
+  base delivery fee (also the minimum), offer time, alert threshold and verification settings in one
+  audited change, and can mark the commission rates as agreed. Expiry reminders and hiding a store are
+  stored but not acted on yet. Admin team: add an existing account by email, change or remove a role;
+  the last owner can't be removed.
+
+`supabase/tests/admin_money_records_check.sql` checks this (ends with
+`ADMIN MONEY RECORDS CHECK PASSED (n checks)`). `/design/admin-records` previews the four screens.
+
 ### Tests
 
 `npm test` runs the unit tests (redirect safety, landing app, admin section access, phone parsing,
