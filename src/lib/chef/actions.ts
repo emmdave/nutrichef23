@@ -178,10 +178,10 @@ export async function addVerificationDocument(input: {
   size: number;
   type: string;
   expiresAt: string | null;
-  /** Whose documents: a chef's (default) or a Fruit & Blend vendor's. */
-  role?: "chef" | "fruit_and_blend";
+  /** Whose documents: a chef's (default), a Fruit & Blend vendor's or a dietitian's. */
+  role?: "chef" | "fruit_and_blend" | "dietitian";
 }): Promise<ActionResult> {
-  const role = input?.role === "fruit_and_blend" ? "fruit_and_blend" : "chef";
+  const role = input?.role === "fruit_and_blend" || input?.role === "dietitian" ? input.role : "chef";
   const access = await checkAccess(role);
   const session = access.ok ? access.session : null;
   if (!session) return { ok: false, message: "Please sign in again." };

@@ -309,6 +309,7 @@ export type Database = {
       }
       chat_messages: {
         Row: {
+          meal_plan_id: string | null
           body: string
           created_at: string
           flag_reason: string | null
@@ -323,6 +324,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          meal_plan_id?: string | null
           body: string
           created_at?: string
           flag_reason?: string | null
@@ -336,6 +338,7 @@ export type Database = {
           thread_id: string
         }
         Update: {
+          meal_plan_id?: string | null
           body?: string
           created_at?: string
           flag_reason?: string | null
@@ -354,6 +357,13 @@ export type Database = {
             columns: ["sender_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_meal_plan_id_fkey"
+            columns: ["meal_plan_id"]
+            isOneToOne: false
+            referencedRelation: "meal_plans"
             referencedColumns: ["id"]
           },
           {
@@ -1304,6 +1314,25 @@ export type Database = {
           },
         ]
       }
+      health_shares: {
+        Row: {
+          created_at: string
+          dietitian_user_id: string
+          patient_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dietitian_user_id: string
+          patient_id?: string
+        }
+        Update: {
+          created_at?: string
+          dietitian_user_id?: string
+          patient_id?: string
+        }
+        Relationships: []
+      }
       ledger_entries: {
         Row: {
           created_at: string
@@ -1387,6 +1416,7 @@ export type Database = {
       }
       meal_plans: {
         Row: {
+          calories_per_day: number | null
           active: boolean
           allergies: string[]
           assigned_by_dietitian_id: string | null
@@ -1411,6 +1441,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          calories_per_day?: number | null
           active?: boolean
           allergies?: string[]
           assigned_by_dietitian_id?: string | null
@@ -1434,6 +1465,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          calories_per_day?: number | null
           active?: boolean
           allergies?: string[]
           assigned_by_dietitian_id?: string | null
@@ -2673,6 +2705,10 @@ export type Database = {
           starts_at: string
         }[]
       }
+      dietitian_update_session: {
+        Args: { p_action: string; p_appointment_id: string }
+        Returns: Database["public"]["Enums"]["appointment_status"]
+      }
       my_dietitian_recommendations: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2683,6 +2719,20 @@ export type Database = {
           goals: string[]
           id: string
           recommendations: string
+        }[]
+      }
+      patient_health_for_dietitian: {
+        Args: { p_patient: string }
+        Returns: {
+          activity_level: string | null
+          age: number | null
+          avoided_foods: string[] | null
+          goals: string[] | null
+          height_cm: number | null
+          sex: string | null
+          shared: boolean
+          updated_at: string | null
+          weight_kg: number | null
         }[]
       }
       place_order: {
@@ -2745,6 +2795,13 @@ export type Database = {
       rider_set_online: {
         Args: { p_lat?: number; p_lng?: number; p_online: boolean }
         Returns: string
+      }
+      send_chat_message: {
+        Args: { p_body: string; p_meal_plan_id?: string; p_thread_id: string }
+        Returns: {
+          message_id: string
+          status: string
+        }[]
       }
       verify_delivery_code: {
         Args: { p_code: string; p_order_id: string }

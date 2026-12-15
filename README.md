@@ -283,6 +283,37 @@ screens for ingredients, products, build your own, hours and documents.
 `FRUIT AND BLEND CHECK PASSED (46 checks)`). `/design/vendor` previews the customer shop and every
 vendor screen in development.
 
+### Dietitian dashboard and chat
+
+Dietitians: `/dietitian` (Today: licence pill, sessions, active patients, this week's earnings, the
+green next-session card and today's schedule), `/dietitian/calendar` (`?view=day|week|month&date=`),
+`/dietitian/patients`, `/dietitian/earnings` and `/dietitian/account`. Inner screens:
+`/dietitian/patients/[id]` (`?tab=chat|notes|plan|health`), meal plan new/edit under
+`/dietitian/patients/[id]/plans/`, `/dietitian/account/availability` and `/dietitian/account/documents`.
+Patients: `/messages` and `/messages/[id]` (chat with their dietitian), `/meal-plans/[id]`, and a
+"Share my health goals" switch on `/appointments/[id]`.
+
+- **Who is a patient.** `private.is_dietitian_of` is true after a paid booking, or a test booking
+  while `system_control.allow_test_payments` is on (so the whole flow can be tried before Monnify).
+- **Sessions.** `dietitian_update_session`: start from 15 minutes before, mark done from the start
+  time, mark a no-show 15 minutes after. Done or no-show writes the dietitian's ledger entry with
+  `commission_rates` row `dietitian` (10%, `confirmed = false`). Test bookings are recorded with
+  `is_test` and are never paid out.
+- **Chat.** `send_chat_message` for both sides. Messages with a phone number or email are kept back
+  (`status = blocked`), shown to the sender greyed out and to support only. Consultation chats keep no
+  preview text on `chat_threads`, and support cannot read their messages, only kept-back ones.
+- **Private notes** (`patient_notes`) are readable by the dietitian who wrote them only: not the
+  patient, not any admin.
+- **Meal plans** start as drafts the patient can't see; sending one in the chat shares it and makes
+  it the current plan.
+- **Health info** is shown to a dietitian only while the patient shares it (`health_shares`, off by
+  default), through `patient_health_for_dietitian`. Removing the health profile ends every share.
+- Calendar days off come from the weekly availability; "Taking new bookings" pauses new bookings.
+
+`supabase/tests/dietitian_dashboard_check.sql` checks this (rolled back, ends with
+`DIETITIAN DASHBOARD CHECK PASSED (n checks)`). `/design/dietitian` previews every screen in
+development, including the patient's side.
+
 ### Tests
 
 `npm test` runs the unit tests (redirect safety, landing app, admin section access, phone parsing,
@@ -290,7 +321,8 @@ checkout totals, scheduling and address checks, order tracking steps, arrival es
 delivery-code results, dietitian goal filters, consultation times and labels, cancel rules and the
 delete-account confirmation, onboarding and partner application checks, chef order timing, earnings,
 document expiry, opening hours and dish checks, rider offer countdown, trip steps, rider pay, hours
-online and weekly totals, custom blends and blend cart lines, stock levels and the vendor forms).
+online and weekly totals, custom blends and blend cart lines, stock levels and the vendor forms, dietitian session timing,
+calendar weeks, patient lists, availability and meal plan forms and contact-detail checks).
 
 ## Database rules
 
@@ -301,8 +333,10 @@ The schema follows three rules:
 2. **Status, money, verification and rating fields are never written from the browser.** Checkout,
    payments, dispatch, payouts and application approval run in server code with the service-role key.
 3. **Health data is private to its owner.** `health_profiles`, `food_scans`, `meal_plans`,
-   `patient_notes` and `assistant_messages` are not readable by any admin. A patient sees only the
-   shared parts of a dietitian's note, through `my_dietitian_recommendations()`. Riders and vendors
+   `patient_notes`, `health_shares` and `assistant_messages` are not readable by any admin, nor are
+   consultation chat messages. A dietitian sees a patient's health profile only while the patient
+   shares it. A patient sees only the shared parts of a dietitian's note, through
+   `my_dietitian_recommendations()`. Riders and vendors
    can never read the 4-digit delivery code (`order_delivery_codes`).
 
 Roles live in `user_roles` (customer, chef, fruit_and_blend, rider, dietitian, admin). Admins also

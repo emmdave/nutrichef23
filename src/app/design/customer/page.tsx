@@ -149,9 +149,9 @@ function bookingSample(which: string): BookingData {
 }
 
 const appointmentList: AppointmentSummary[] = [
-  { id: "c3d4e5f6-a7b8-4c9d-8e0f-1a2b3c4d5e6f", reference: "DC-482913", dietitianId: dietitian.id, dietitianName: "[Dietitian name]", type: "chat", scheduledAt: "2026-12-15T10:30:00Z", durationMins: 30, status: "booked", fee: 7500, serviceFee: 0, total: 7500, isTest: true, paid: false, refundStatus: "none", cancellationReason: null },
-  { id: "d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f70", reference: "DC-310482", dietitianId: dietitian.id, dietitianName: "[Dietitian name]", type: "chat", scheduledAt: "2026-12-01T09:00:00Z", durationMins: 30, status: "completed", fee: 7500, serviceFee: 0, total: 7500, isTest: false, paid: true, refundStatus: "none", cancellationReason: null },
-  { id: "e5f6a7b8-c9d0-4e1f-8a2b-3c4d5e6f7081", reference: "DC-201744", dietitianId: dietitian2.id, dietitianName: "[Second dietitian]", type: "chat", scheduledAt: "2026-11-20T14:00:00Z", durationMins: 30, status: "cancelled", fee: 6000, serviceFee: 0, total: 6000, isTest: false, paid: true, refundStatus: "pending", cancellationReason: "Cancelled by patient" },
+  { id: "c3d4e5f6-a7b8-4c9d-8e0f-1a2b3c4d5e6f", reference: "DC-482913", dietitianId: dietitian.id, dietitianUserId: "5e6f7081-92a3-4b4c-8d5e-6f708192a3b4", dietitianName: "[Dietitian name]", type: "chat", scheduledAt: "2026-12-15T10:30:00Z", durationMins: 30, status: "booked", fee: 7500, serviceFee: 0, total: 7500, isTest: true, paid: false, refundStatus: "none", cancellationReason: null },
+  { id: "d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f70", reference: "DC-310482", dietitianId: dietitian.id, dietitianUserId: "5e6f7081-92a3-4b4c-8d5e-6f708192a3b4", dietitianName: "[Dietitian name]", type: "chat", scheduledAt: "2026-12-01T09:00:00Z", durationMins: 30, status: "completed", fee: 7500, serviceFee: 0, total: 7500, isTest: false, paid: true, refundStatus: "none", cancellationReason: null },
+  { id: "e5f6a7b8-c9d0-4e1f-8a2b-3c4d5e6f7081", reference: "DC-201744", dietitianId: dietitian2.id, dietitianUserId: "6f708192-a3b4-4c5d-9e6f-708192a3b4c5", dietitianName: "[Second dietitian]", type: "chat", scheduledAt: "2026-11-20T14:00:00Z", durationMins: 30, status: "cancelled", fee: 6000, serviceFee: 0, total: 6000, isTest: false, paid: true, refundStatus: "pending", cancellationReason: "Cancelled by patient" },
 ];
 
 const dishes: DishResult[] = menu.slice(0, 3).map((m) => ({ ...m, chefId: amara.id, chefName: amara.name }));

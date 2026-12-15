@@ -12,9 +12,10 @@ import { Banner } from "@/components/ui/banner";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, SectionLabel } from "@/components/ui/card";
 import { TopBar } from "@/components/ui/top-bar";
+import { HealthShareCard } from "./health-share-card";
 
 /** One consultation for its patient: when, with whom, status, receipt, chat, and cancel. */
-export function AppointmentView({ appointment: a }: { appointment: AppointmentSummary }) {
+export function AppointmentView({ appointment: a, chatId = null, sharingHealth = false }: { appointment: AppointmentSummary; chatId?: string | null; sharingHealth?: boolean }) {
   const [now] = useState(() => new Date());
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,12 +51,14 @@ export function AppointmentView({ appointment: a }: { appointment: AppointmentSu
             <Badge tone={badge.tone}>{badge.label}</Badge>
           </div>
           <p className="rounded-input bg-background px-3 py-2.5 text-[15px] font-extrabold text-ink">{formatWhen(when, now)}</p>
-          {live ? (
-            <ButtonLink href="/messages" block icon={<MessageSquare className="size-4" aria-hidden />}>
+          {chatId ? (
+            <ButtonLink href={`/messages/${chatId}`} block icon={<MessageSquare className="size-4" aria-hidden />}>
               Open chat
             </ButtonLink>
           ) : null}
         </Card>
+
+        {a.status !== "pending_payment" && a.status !== "cancelled" ? <HealthShareCard dietitianUserId={a.dietitianUserId} dietitianName={a.dietitianName} sharing={sharingHealth} /> : null}
 
         {a.isTest ? (
           <Banner tone="info" title="Test booking.">

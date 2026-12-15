@@ -248,6 +248,9 @@ export async function getDish(kitchenId: string, dishId: string): Promise<Dish |
 
 // Earnings -----------------------------------------------------------------------------------------
 
+/** Partners with documents and payouts: the kitchens, plus dietitians. */
+export type PartnerKind = KitchenKind | "dietitian";
+
 export type Earnings = {
   entries: LedgerEntry[];
   withdrawals: Withdrawal[];
@@ -314,7 +317,7 @@ export async function getEarnings(userId: string, now: Date, kind: KitchenKind =
 }
 
 /** Until payout settings are set up at approval (task 13), fall back to the account given when applying. */
-async function applicationPayout(userId: string, kind: KitchenKind = "chef"): Promise<{ bankName: string | null; accountNumber: string } | null> {
+export async function applicationPayout(userId: string, kind: PartnerKind = "chef"): Promise<{ bankName: string | null; accountNumber: string } | null> {
   const app = await approvedChefApplication(userId, kind);
   const payout = app?.details && typeof app.details === "object" && !Array.isArray(app.details) ? (app.details as Record<string, unknown>).payout : null;
   if (!payout || typeof payout !== "object") return null;
@@ -324,7 +327,7 @@ async function applicationPayout(userId: string, kind: KitchenKind = "chef"): Pr
     : null;
 }
 
-async function approvedChefApplication(userId: string, kind: KitchenKind = "chef") {
+async function approvedChefApplication(userId: string, kind: PartnerKind = "chef") {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("role_applications")
@@ -345,7 +348,7 @@ async function approvedChefApplication(userId: string, kind: KitchenKind = "chef
  * The chef's verification documents. Rows in verification_documents win; for a kind with no rows,
  * the documents from their approved application count as approved (approval checked them).
  */
-export async function getDocuments(userId: string, kind: KitchenKind = "chef"): Promise<DocumentRecord[]> {
+export async function getDocuments(userId: string, kind: PartnerKind = "chef"): Promise<DocumentRecord[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("verification_documents")
@@ -373,7 +376,7 @@ export async function getDocuments(userId: string, kind: KitchenKind = "chef"): 
   return rows;
 }
 
-export async function getPayoutLabel(userId: string, kind: KitchenKind = "chef"): Promise<{ bankName: string | null; accountNumber: string } | null> {
+export async function getPayoutLabel(userId: string, kind: PartnerKind = "chef"): Promise<{ bankName: string | null; accountNumber: string } | null> {
   const supabase = await createClient();
   const { data } = await supabase.from("payout_settings").select("bank_name, account_number").eq("user_id", userId).maybeSingle();
   if (data?.account_number) return { bankName: data.bank_name, accountNumber: data.account_number };
