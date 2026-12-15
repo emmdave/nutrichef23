@@ -143,8 +143,8 @@ begin
                               and not exists (select 1 from public.verification_documents n
                                                where n.user_id = d.user_id and n.role = d.role and n.kind = d.kind
                                                  and n.created_at > d.created_at and n.status in ('submitted', 'approved'))),
-    'payouts_waiting', (select count(*) from public.withdrawals where status = 'processing'),
-    'payouts_waiting_total', (select coalesce(sum(amount), 0) from public.withdrawals where status = 'processing')
+    'payouts_waiting', (select count(*) from public.withdrawals where status::text in ('requested', 'on_hold')),
+    'payouts_waiting_total', (select coalesce(sum(amount), 0) from public.withdrawals where status::text in ('requested', 'on_hold'))
   ) into v;
   return v;
 end;
