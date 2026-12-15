@@ -61,7 +61,7 @@ begin
   returning id into v_other_appt;
   insert into public.chat_threads (customer_id, customer_name, partner_type, partner_user_id, partner_profile_id, partner_name, appointment_id)
   values (u_patient, 'Tobi Ade', 'dietitian', u_diet, v_diet, 'Amara Obi', v_future) returning id into v_thread;
-  insert into public.health_profiles (user_id, goals, avoided_foods, age) values (u_patient, array['blood_sugar'], array['groundnuts'], 34);
+  insert into public.health_profiles (user_id, goals, avoided_foods, age) values (u_patient, array['manage_blood_sugar'], array['groundnuts'], 34);
 
   -- Dietitian: notes and draft meal plans for their own patient only --------------------------------
   perform set_config('request.jwt.claims', json_build_object('sub', u_diet, 'role', 'authenticated')::text, true);
@@ -133,7 +133,7 @@ begin
   select m.status into s from public.send_chat_message(v_thread, '', v_plan) m; checks := checks + 1;
   if s <> 'sent' then raise exception 'FAIL: meal plan not sent'; end if;
   select r2.shared, r2.goals, r2.age into r from public.patient_health_for_dietitian(u_patient) r2; checks := checks + 1;
-  if not r.shared or r.goals <> array['blood_sugar'] or r.age <> 34 then raise exception 'FAIL: shared health not readable'; end if;
+  if not r.shared or r.goals <> array['manage_blood_sugar'] or r.age <> 34 then raise exception 'FAIL: shared health not readable'; end if;
   reset role;
 
   -- Other dietitian: nothing ----------------------------------------------------------------------
