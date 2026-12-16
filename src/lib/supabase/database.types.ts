@@ -654,6 +654,7 @@ export type Database = {
           note: string | null
           order_id: string
           resolved_at: string | null
+          resolved_by: string | null
           rider_id: string
         }
         ComputedFields: never
@@ -666,6 +667,7 @@ export type Database = {
           note?: string | null
           order_id: string
           resolved_at?: string | null
+          resolved_by?: string | null
           rider_id: string
         }
         Update: {
@@ -677,6 +679,7 @@ export type Database = {
           note?: string | null
           order_id?: string
           resolved_at?: string | null
+          resolved_by?: string | null
           rider_id?: string
         }
         Relationships: [
@@ -1831,6 +1834,9 @@ export type Database = {
           customer_id: string
           customer_note: string | null
           decline_reason: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           delivery_address: string | null
           delivery_fee: number
           delivery_instructions: string | null
@@ -1881,6 +1887,9 @@ export type Database = {
           created_at?: string
           customer_id: string
           customer_note?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           decline_reason?: string | null
           delivery_address?: string | null
           delivery_fee?: number
@@ -1931,6 +1940,9 @@ export type Database = {
           created_at?: string
           customer_id?: string
           customer_note?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           decline_reason?: string | null
           delivery_address?: string | null
           delivery_fee?: number
@@ -2711,6 +2723,46 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_assign_rider: {
+        Args: { p_request_id: string; p_rider_id: string }
+        Returns: string
+      }
+      admin_attention_orders: {
+        Args: { p_limit?: number }
+        Returns: {
+          detail: string | null
+          issue: string
+          kitchen: string | null
+          order_id: string
+          order_number: string
+          problem_id: string | null
+          since: string
+        }[]
+      }
+      admin_cancel_order: {
+        Args: { p_order_id: string; p_reason: string }
+        Returns: string
+      }
+      admin_document_path: {
+        Args: { p_application_id?: string; p_document_id?: string; p_path?: string }
+        Returns: string
+      }
+      admin_nav_counts: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_overview: { Args: { p_from: string; p_to: string }; Returns: Json }
+      admin_resolve_problem: { Args: { p_problem_id: string }; Returns: undefined }
+      admin_review_application: {
+        Args: {
+          p_application_id: string
+          p_checked?: string[]
+          p_decision: string
+          p_note?: string
+        }
+        Returns: string
+      }
+      admin_review_document: {
+        Args: { p_approve: boolean; p_document_id: string; p_note?: string }
+        Returns: string
+      }
       book_consultation: {
         Args: {
           p_checkout_reference: string

@@ -3,10 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ADMIN_SECTIONS, type AdminSection } from "@/lib/roles";
+import { CountBadge } from "@/components/ui/badge";
 import { ADMIN_ICONS, isActive } from "./nav-config";
 
-/** Admin section links. Shows only the sections this admin's sub-role may open. */
-export function AdminNav({ sections }: { sections: AdminSection[] }) {
+const BADGE_LABEL: Partial<Record<AdminSection, string>> = {
+  orders: "orders need attention",
+  verification: "waiting for review",
+};
+
+/** Admin section links. Shows only the sections this admin's sub-role may open, with orange count badges. */
+export function AdminNav({ sections, counts = {} }: { sections: AdminSection[]; counts?: Partial<Record<AdminSection, number>> }) {
   const pathname = usePathname();
   return (
     <ul className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
@@ -24,7 +30,8 @@ export function AdminNav({ sections }: { sections: AdminSection[] }) {
               }`}
             >
               <Icon className="size-[18px]" aria-hidden />
-              {label}
+              <span className="flex-1">{label}</span>
+              <CountBadge count={counts[key] ?? 0} tone="orange" label={`${counts[key] ?? 0} ${BADGE_LABEL[key] ?? ""}`} />
             </Link>
           </li>
         );

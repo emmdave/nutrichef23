@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { Leaf } from "lucide-react";
 import { getSession } from "@/lib/auth/session";
+import { getNavCounts } from "@/lib/admin/server";
 import { canOpenAdminSection } from "@/lib/roles";
 import { RoleSwitcher } from "@/components/auth/role-switcher";
 import { AdminNav } from "./admin-nav";
@@ -38,7 +39,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
 async function AllowedSections() {
   const session = await getSession();
   const sections = ADMIN_SECTION_KEYS.filter((key) => canOpenAdminSection(session?.adminRole ?? null, key));
-  return <AdminNav sections={sections} />;
+  // Badges: orders needing a person now, and applications + renewals waiting for a reviewer.
+  const counts = sections.length ? await getNavCounts() : { orders: 0, verification: 0 };
+  return <AdminNav sections={sections} counts={{ orders: counts.orders, verification: counts.verification }} />;
 }
 
 async function AdminSwitcher() {
