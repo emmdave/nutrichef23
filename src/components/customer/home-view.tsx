@@ -76,8 +76,8 @@ export function HomeView({ greeting, firstName, deliverTo, unreadNotifications, 
       </HeroCard>
 
       <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
-        <ActionPill href="/nutri" icon={<ScanLine />}>Calorie scan</ActionPill>
-        <ActionPill href="/nutri" icon={<CalendarDays />}>Meal plan</ActionPill>
+        <ActionPill href="/nutri/scan" icon={<ScanLine />}>Calorie scan</ActionPill>
+        <ActionPill href="/nutri/plan" icon={<CalendarDays />}>Meal plan</ActionPill>
         <ActionPill href="/orders" icon={<Bike />}>Track order</ActionPill>
       </div>
 
