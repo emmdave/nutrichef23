@@ -510,3 +510,6 @@ On Vercel set these environment variables for **Preview** only:
 Test accounts come from `supabase/seed/test_accounts.sql` (dev only; one per role, each
 professional with its own verified listing). Remove them with `supabase/seed/remove_test_accounts.sql`.
 Never set `TEST_SIGN_IN` or run either seed on production.
+
+Vercel builds a preview for every push to this branch. Environment variable changes only apply to
+the next build: after changing one, redeploy (Deployments > the latest preview > Redeploy).
