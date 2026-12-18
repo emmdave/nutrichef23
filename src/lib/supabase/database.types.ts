@@ -722,6 +722,7 @@ export type Database = {
           delivery_lng: number | null
           dispatched_at: string | null
           distance_km: number | null
+          drop_area: string | null
           id: string
           no_rider_notified_at: string | null
           offer_expires_at: string | null
@@ -765,6 +766,7 @@ export type Database = {
           delivery_lng?: number | null
           dispatched_at?: string | null
           distance_km?: number | null
+          drop_area?: never
           id?: string
           no_rider_notified_at?: string | null
           offer_expires_at?: string | null
@@ -807,6 +809,7 @@ export type Database = {
           delivery_lng?: number | null
           dispatched_at?: string | null
           distance_km?: number | null
+          drop_area?: never
           id?: string
           no_rider_notified_at?: string | null
           offer_expires_at?: string | null
@@ -1838,6 +1841,7 @@ export type Database = {
           cancelled_at: string | null
           cancelled_by: string | null
           delivery_address: string | null
+          delivery_area: string | null
           delivery_fee: number
           delivery_instructions: string | null
           delivery_lat: number | null
@@ -1892,6 +1896,7 @@ export type Database = {
           cancelled_by?: string | null
           decline_reason?: string | null
           delivery_address?: string | null
+          delivery_area?: never
           delivery_fee?: number
           delivery_instructions?: string | null
           delivery_lat?: number | null
@@ -1945,6 +1950,7 @@ export type Database = {
           cancelled_by?: string | null
           decline_reason?: string | null
           delivery_address?: string | null
+          delivery_area?: never
           delivery_fee?: number
           delivery_instructions?: string | null
           delivery_lat?: number | null
@@ -2994,6 +3000,19 @@ export type Database = {
           recommendations: string
         }[]
       }
+      order_delivery_details: {
+        Args: { p_order_id: string }
+        Returns: {
+          city: string
+          delivery_address: string
+          delivery_instructions: string
+          delivery_lat: number
+          delivery_lng: number
+          landmark: string
+          recipient_name: string
+          recipient_phone: string
+        }[]
+      }
       patient_health_for_dietitian: {
         Args: { p_patient: string }
         Returns: {
@@ -3075,6 +3094,17 @@ export type Database = {
         Returns: {
           message_id: string
           status: string
+        }[]
+      }
+      support_blocked_messages: {
+        Args: { p_thread_id?: string }
+        Returns: {
+          created_at: string
+          flag_reason: string
+          id: string
+          reviewed: boolean
+          sender_role: string
+          thread_id: string
         }[]
       }
       vendor_adjust_stock: {

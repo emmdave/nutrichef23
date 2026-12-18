@@ -61,7 +61,7 @@ export async function getRiderHome(userId: string, now: Date): Promise<RiderHome
     supabase.from("rider_status").select("availability, vehicle_type, lat, lng, location_updated_at, active_delivery_id, last_seen_at").eq("user_id", userId).maybeSingle(),
     supabase
       .from("delivery_requests")
-      .select("id, order_number, rider_fee, delivery_fee, offer_expires_at, offered_at, provider_name, pickup_address, pickup_lat, pickup_lng, delivery_address, distance_km, vendor_type")
+      .select("id, order_number, rider_fee, delivery_fee, offer_expires_at, offered_at, provider_name, pickup_address, pickup_lat, pickup_lng, drop_area, distance_km, vendor_type")
       .eq("offered_rider_id", userId)
       .eq("status", "finding_rider")
       .order("offered_at", { ascending: false })
@@ -88,7 +88,7 @@ export async function getRiderHome(userId: string, now: Date): Promise<RiderHome
           pickupName: o.provider_name,
           pickupArea: areaOf(o.pickup_address),
           pickupKm: roadKm(riderAt, point(o.pickup_lat, o.pickup_lng), config.roadMultiplier),
-          dropArea: areaOf(o.delivery_address),
+          dropArea: o.drop_area,
           tripKm: o.distance_km === null ? null : Number(o.distance_km),
           isFruitAndBlend: o.vendor_type === "fruit_and_blend",
         }
@@ -142,14 +142,17 @@ export async function getTrip(userId: string, requestId: string): Promise<RiderT
   const supabase = await createClient();
   const { data: r, error } = await supabase
     .from("delivery_requests")
-    .select("id, order_id, order_number, status, assigned_rider_id, rider_fee, delivery_fee, provider_name, provider_user_id, vendor_type, pickup_address, pickup_lat, pickup_lng, delivery_address, delivery_lat, delivery_lng, accepted_at, picked_up_at, delivered_at, rider_lat, rider_lng, rider_vehicle")
+    .select("id, order_id, order_number, status, assigned_rider_id, rider_fee, delivery_fee, provider_name, provider_user_id, vendor_type, pickup_address, pickup_lat, pickup_lng, drop_area, accepted_at, picked_up_at, delivered_at, rider_lat, rider_lng, rider_vehicle")
     .eq("id", requestId)
     .maybeSingle();
   if (error) throw new Error(`Could not load the delivery: ${error.message}`);
   if (!r || r.assigned_rider_id !== userId) return null;
 
-  const [order, items, config, kitchenPhone] = await Promise.all([
-    supabase.from("orders").select("recipient_name, recipient_phone, delivery_address, landmark, delivery_instructions, city, is_test").eq("id", r.order_id).maybeSingle(),
+  const [order, contact, items, config, kitchenPhone] = await Promise.all([
+    supabase.from("orders").select("recipient_name, is_test").eq("id", r.order_id).maybeSingle(),
+    // The customer's phone, address and map point: only while this rider's delivery is open
+    // (migration 20261218000002_security_review.sql). After delivery this returns no row.
+    supabase.rpc("order_delivery_details", { p_order_id: r.order_id }),
     supabase.from("order_items").select("quantity").eq("order_id", r.order_id),
     dispatchConfig(),
     r.vendor_type === "fruit_and_blend"
@@ -157,8 +160,10 @@ export async function getTrip(userId: string, requestId: string): Promise<RiderT
       : Promise.resolve({ data: null, error: null }),
   ]);
   if (order.error) throw new Error(`Could not load the order: ${order.error.message}`);
+  if (contact.error) throw new Error(`Could not load the order: ${contact.error.message}`);
   if (items.error) throw new Error(`Could not load the order: ${items.error.message}`);
   const o = order.data;
+  const c = contact.data?.[0];
 
   return {
     id: r.id,
@@ -175,11 +180,11 @@ export async function getTrip(userId: string, requestId: string): Promise<RiderT
     },
     customer: {
       firstName: o?.recipient_name?.trim().split(/\s+/)[0] || null,
-      address: [o?.delivery_address ?? r.delivery_address, o?.city].filter(Boolean).join(", ") || null,
-      landmark: o?.landmark ?? null,
-      instructions: o?.delivery_instructions ?? null,
-      phone: o?.recipient_phone ?? null,
-      position: point(r.delivery_lat, r.delivery_lng),
+      address: c ? [c.delivery_address, c.city].filter(Boolean).join(", ") || null : r.drop_area,
+      landmark: c?.landmark ?? null,
+      instructions: c?.delivery_instructions ?? null,
+      phone: c?.recipient_phone ?? null,
+      position: point(c?.delivery_lat, c?.delivery_lng),
     },
     itemCount: (items.data ?? []).reduce((s, i) => s + i.quantity, 0),
     acceptedAt: r.accepted_at,
@@ -205,7 +210,7 @@ export async function listTrips(userId: string, limit = 50): Promise<TripSummary
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("delivery_requests")
-    .select("id, order_number, status, provider_name, delivery_address, distance_km, rider_fee, accepted_at, delivered_at, created_at")
+    .select("id, order_number, status, provider_name, drop_area, distance_km, rider_fee, accepted_at, delivered_at, created_at")
     .eq("assigned_rider_id", userId)
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -215,7 +220,7 @@ export async function listTrips(userId: string, limit = 50): Promise<TripSummary
     orderNumber: t.order_number,
     status: t.status as DeliveryStatus,
     kitchenName: t.provider_name,
-    dropArea: areaOf(t.delivery_address),
+    dropArea: t.drop_area,
     distanceKm: t.distance_km === null ? null : Number(t.distance_km),
     fee: t.rider_fee === null ? null : Number(t.rider_fee),
     acceptedAt: t.accepted_at,
@@ -245,7 +250,7 @@ export async function getRiderEarnings(userId: string, now: Date): Promise<Rider
     supabase.from("withdrawals").select("id, amount, status, created_at").eq("subject_user_id", userId).order("created_at", { ascending: false }).limit(30),
     supabase
       .from("delivery_requests")
-      .select("order_id, status, distance_km, delivered_at, rider_fee, delivery_address")
+      .select("order_id, status, distance_km, delivered_at, rider_fee, drop_area")
       .eq("assigned_rider_id", userId)
       .eq("status", "delivered")
       .order("delivered_at", { ascending: false })
@@ -276,7 +281,7 @@ export async function getRiderEarnings(userId: string, now: Date): Promise<Rider
         isTest: e.is_test,
         createdAt: e.created_at,
         distanceKm: trip?.distance_km == null ? null : Number(trip.distance_km),
-        area: areaOf(trip?.delivery_address),
+        area: trip?.drop_area ?? null,
       };
     }),
     withdrawals: (withdrawals.data ?? []).map((w) => ({ id: w.id, amount: Number(w.amount), status: w.status, createdAt: w.created_at })),
