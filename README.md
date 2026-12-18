@@ -396,7 +396,7 @@ after any change to policies or grants.
 
 ## Security review (task 17)
 
-Migration `20261218000001_security_review.sql` (applied to dev 18 Dec):
+Migration `20261218000002_security_review.sql` (applied to dev 18 Dec):
 
 - A customer's phone, address, landmark, delivery notes and map point on an order are read only through
   `order_delivery_details(order_id)`: the customer, the assigned rider while the delivery is open, and

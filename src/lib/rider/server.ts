@@ -151,7 +151,7 @@ export async function getTrip(userId: string, requestId: string): Promise<RiderT
   const [order, contact, items, config, kitchenPhone] = await Promise.all([
     supabase.from("orders").select("recipient_name, is_test").eq("id", r.order_id).maybeSingle(),
     // The customer's phone, address and map point: only while this rider's delivery is open
-    // (migration 20261218000001_security_review.sql). After delivery this returns no row.
+    // (migration 20261218000002_security_review.sql). After delivery this returns no row.
     supabase.rpc("order_delivery_details", { p_order_id: r.order_id }),
     supabase.from("order_items").select("quantity").eq("order_id", r.order_id),
     dispatchConfig(),

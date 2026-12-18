@@ -235,7 +235,7 @@ export async function getDispatchDetail(orderId: string): Promise<DispatchDetail
       .order("created_at", { ascending: false })
       .limit(10),
     supabase.from("profiles").select("phone").eq("id", o.provider_user_id).maybeSingle(),
-    // Customer phone and address: operations and support only (migration 20261218000001).
+    // Customer phone and address: operations and support only (migration 20261218000002).
     supabase.rpc("order_delivery_details", { p_order_id: o.id }),
   ]);
   const d = dr.data;

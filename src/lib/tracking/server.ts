@@ -47,7 +47,7 @@ export async function getOrderTracking(orderId: string, customerId: string): Pro
       .maybeSingle(),
     supabase.from("dispatch_config").select("road_distance_multiplier, stale_location_mins").maybeSingle(),
     // The address and map point are not readable from the orders table; this returns them to the
-    // order's customer only (see migration 20261218000001_security_review.sql).
+    // order's customer only (see migration 20261218000002_security_review.sql).
     supabase.rpc("order_delivery_details", { p_order_id: orderId }),
   ]);
   for (const r of [orderRes, itemsRes, codeRes, requestRes, addressRes]) {
