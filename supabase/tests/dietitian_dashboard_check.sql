@@ -163,7 +163,7 @@ begin
   if n <> 1 then raise exception 'FAIL: expected one chat notice without content, got %', n; end if;
   reset role;
 
-  -- Admins: no notes, plans, health or consultation chat; support sees only kept-back messages -----
+  -- Admins: no notes, plans, health or consultation chat; support sees only that messages were kept back -----
   foreach s in array array[u_support::text, u_super::text] loop
     perform set_config('request.jwt.claims', json_build_object('sub', s, 'role', 'authenticated')::text, true);
     set local role authenticated;
@@ -174,7 +174,9 @@ begin
     select count(*) into n from public.chat_messages where thread_id = v_thread and status = 'sent'; checks := checks + 1;
     if n <> 0 then raise exception 'FAIL: an admin read % consultation messages', n; end if;
     select count(*) into n from public.chat_messages where thread_id = v_thread and status = 'blocked'; checks := checks + 1;
-    if n <> 2 then raise exception 'FAIL: support cannot review kept-back messages (%)', n; end if;
+    if n <> 0 then raise exception 'FAIL: an admin read the text of % kept-back consultation messages', n; end if;
+    select count(*) into n from public.support_blocked_messages(v_thread) where flag_reason is not null; checks := checks + 1;
+    if n <> 2 then raise exception 'FAIL: support cannot see that messages were kept back, and why (%)', n; end if;
     select count(*) into n from public.chat_threads where id = v_thread and last_message_text is not null; checks := checks + 1;
     if n <> 0 then raise exception 'FAIL: consultation chat preview visible to admins'; end if;
     reset role;

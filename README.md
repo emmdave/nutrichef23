@@ -407,5 +407,12 @@ Migration `20261218000002_security_review.sql` (applied to dev 18 Dec):
   the grant**, or signed-in users can't read it.
 - `rls_auto_enable()` can't be called through the API.
 
+Migration `20261218000003_privacy_decisions.sql` (kobi's choices, applied to dev 18 Dec):
+
+- Support never reads message text in dietitian consultation chats, blocked ones included;
+  `support_blocked_messages(thread_id)` shows that a message was kept back and why, without its text.
+- `private.is_dietitian_of` counts a consultation only up to 90 days after it: after that the dietitian can't
+  write notes or plans or read shared health info until the patient books again.
+
 `supabase/tests/security_review_check.sql` checks this (rolled back, ends with
-`SECURITY REVIEW CHECK PASSED (32 checks)`). The full findings are in the "NutriChef security review" doc.
+`SECURITY REVIEW CHECK PASSED (37 checks)`). The full findings are in the "NutriChef security review" doc.

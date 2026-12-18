@@ -3096,6 +3096,17 @@ export type Database = {
           status: string
         }[]
       }
+      support_blocked_messages: {
+        Args: { p_thread_id?: string }
+        Returns: {
+          created_at: string
+          flag_reason: string
+          id: string
+          reviewed: boolean
+          sender_role: string
+          thread_id: string
+        }[]
+      }
       vendor_adjust_stock: {
         Args: { p_delta: number; p_ingredient_id: string }
         Returns: number

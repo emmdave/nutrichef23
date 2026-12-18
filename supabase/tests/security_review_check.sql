@@ -12,6 +12,10 @@ declare
   u_stranger uuid := gen_random_uuid();
   u_ops uuid := gen_random_uuid();
   u_finance uuid := gen_random_uuid();
+  u_diet uuid := gen_random_uuid();
+  v_diet uuid;
+  v_appt uuid;
+  ok boolean;
   v_chef uuid;
   v_order uuid;
   n int;
@@ -161,6 +165,42 @@ begin
   set local role authenticated;
   select count(*) into n from public.order_delivery_details(v_order); checks := checks + 1;
   if n <> 1 then raise exception 'FAIL: the customer lost their delivery details after delivery'; end if;
+  reset role;
+
+  -- A dietitian's access ends 90 days after the consultation (kobi, 18 Dec) ---------------------
+  insert into auth.users (id, email) values (u_diet, 'sr-diet@test.invalid');
+  insert into public.user_roles (user_id, role) values (u_diet, 'dietitian');
+  insert into public.dietitian_profiles (user_id, full_name, city, verification_status, fee_chat)
+    values (u_diet, 'Ngozi Eze', 'Lagos', 'verified', 7500) returning id into v_diet;
+  insert into public.appointments (booking_reference, patient_id, patient_name, dietitian_profile_id, dietitian_user_id,
+      dietitian_name, consultation_type, scheduled_at, duration_minutes, status, consultation_fee, total, is_test, payment_status)
+    values ('SR-000001', u_customer, 'Tolu Ade', v_diet, u_diet, 'Ngozi Eze', 'chat', now() - interval '100 days', 30,
+      'completed', 7500, 7500, false, 'paid') returning id into v_appt;
+  perform set_config('request.jwt.claims', json_build_object('sub', u_diet, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  ok := private.is_dietitian_of(u_customer); checks := checks + 1;
+  if ok then raise exception 'FAIL: a consultation 100 days ago still gives the dietitian access'; end if;
+  msg := null; begin insert into public.patient_notes (patient_id, note) values (u_customer, 'Follow up');
+  exception when others then msg := sqlerrm; end; checks := checks + 1;
+  if msg is null then raise exception 'FAIL: a dietitian wrote notes 100 days after the consultation'; end if;
+  reset role;
+  update public.appointments set scheduled_at = now() - interval '10 days' where id = v_appt;
+  set local role authenticated;
+  ok := private.is_dietitian_of(u_customer); checks := checks + 1;
+  if not ok then raise exception 'FAIL: a consultation 10 days ago gives no access'; end if;
+  reset role;
+
+  -- Support never reads consultation message text ---------------------------------------------------
+  checks := checks + 1;
+  if not exists (select 1 from pg_policies where tablename = 'chat_messages' and policyname = 'chat_messages: support reads'
+                  and qual not like '%blocked%') then
+    raise exception 'FAIL: support can still read blocked consultation messages';
+  end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', u_customer, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  msg := null; begin perform public.support_blocked_messages(null);
+  exception when others then msg := sqlerrm; end; checks := checks + 1;
+  if msg is distinct from 'not_allowed' then raise exception 'FAIL: a customer can list blocked messages (%)', msg; end if;
   reset role;
 
   raise exception 'SECURITY REVIEW CHECK PASSED (% checks)', checks;
