@@ -1,7 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { parseDetails, parseDocuments, type StoredDocument } from "@/lib/applications/core";
-import { areaOf } from "@/lib/rider/core";
 import { distanceKm, VEHICLE_LABEL, type OrderStatus, type VehicleType } from "@/lib/tracking/core";
 import type { ApplicableRole } from "@/lib/roles";
 import {
@@ -101,14 +100,14 @@ export type AdminOrderRow = {
 };
 
 const ORDER_COLUMNS =
-  "id, order_number, provider_name, vendor_type, delivery_address, status, rider_name, total, is_test, created_at, scheduled_for, kitchen_notified_at, refund_status";
+  "id, order_number, provider_name, vendor_type, delivery_area, status, rider_name, total, is_test, created_at, scheduled_for, kitchen_notified_at, refund_status";
 
 type OrderRowDb = {
   id: string;
   order_number: string;
   provider_name: string | null;
   vendor_type: string;
-  delivery_address: string | null;
+  delivery_area: string | null;
   status: OrderStatus;
   rider_name: string | null;
   total: number;
@@ -132,7 +131,7 @@ async function withDispatch(rows: OrderRowDb[]): Promise<AdminOrderRow[]> {
     orderNumber: r.order_number,
     kitchen: r.provider_name ?? "Kitchen",
     isFruitAndBlend: r.vendor_type === "fruit_and_blend",
-    area: areaOf(r.delivery_address),
+    area: r.delivery_area,
     status: r.status,
     rider: r.rider_name,
     total: Number(r.total),
@@ -216,13 +215,13 @@ export async function getDispatchDetail(orderId: string): Promise<DispatchDetail
   const { data: o, error } = await supabase
     .from("orders")
     .select(
-      "id, order_number, status, provider_name, provider_user_id, pickup_address, delivery_address, recipient_name, recipient_phone, total, payment_status, refund_status, is_test, created_at, ready_at, scheduled_for, cancel_reason, decline_reason",
+      "id, order_number, status, provider_name, provider_user_id, pickup_address, delivery_area, recipient_name, total, payment_status, refund_status, is_test, created_at, ready_at, scheduled_for, cancel_reason, decline_reason",
     )
     .eq("id", orderId)
     .maybeSingle();
   if (error) throw new Error(`Could not load the order: ${error.message}`);
   if (!o) return null;
-  const [items, dr, problems, kitchen] = await Promise.all([
+  const [items, dr, problems, kitchen, where] = await Promise.all([
     supabase.from("order_items").select("name, quantity").eq("order_id", o.id).limit(30),
     supabase
       .from("delivery_requests")
@@ -236,18 +235,21 @@ export async function getDispatchDetail(orderId: string): Promise<DispatchDetail
       .order("created_at", { ascending: false })
       .limit(10),
     supabase.from("profiles").select("phone").eq("id", o.provider_user_id).maybeSingle(),
+    // Customer phone and address: operations and support only (migration 20261218000001).
+    supabase.rpc("order_delivery_details", { p_order_id: o.id }),
   ]);
   const d = dr.data;
+  const contact = where.data?.[0];
   return {
     id: o.id,
     orderNumber: o.order_number,
     status: o.status as OrderStatus,
     kitchen: o.provider_name ?? "Kitchen",
     pickupAddress: o.pickup_address ?? d?.pickup_address ?? null,
-    area: areaOf(o.delivery_address),
-    deliveryAddress: o.delivery_address,
+    area: o.delivery_area,
+    deliveryAddress: contact?.delivery_address ?? null,
     recipientName: o.recipient_name,
-    recipientPhone: o.recipient_phone,
+    recipientPhone: contact?.recipient_phone ?? null,
     kitchenPhone: kitchen.data?.phone ?? null,
     items: (items.data ?? []).map((i) => ({ name: i.name, quantity: i.quantity })),
     total: Number(o.total),

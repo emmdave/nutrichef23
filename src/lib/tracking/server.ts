@@ -30,11 +30,11 @@ const point = (lat: number | null | undefined, lng: number | null | undefined): 
  */
 export async function getOrderTracking(orderId: string, customerId: string): Promise<OrderTracking | null> {
   const supabase = await createClient();
-  const [orderRes, itemsRes, codeRes, requestRes, configRes] = await Promise.all([
+  const [orderRes, itemsRes, codeRes, requestRes, configRes, addressRes] = await Promise.all([
     supabase
       .from("orders")
       .select(
-        "id, order_number, status, is_test, provider_name, customer_id, created_at, scheduled_for, subtotal, delivery_fee, service_fee, discount_amount, total, delivery_address, landmark, city, delivery_lat, delivery_lng, rider_name",
+        "id, order_number, status, is_test, provider_name, customer_id, created_at, scheduled_for, subtotal, delivery_fee, service_fee, discount_amount, total, city, rider_name",
       )
       .eq("id", orderId)
       .maybeSingle(),
@@ -46,8 +46,11 @@ export async function getOrderTracking(orderId: string, customerId: string): Pro
       .eq("order_id", orderId)
       .maybeSingle(),
     supabase.from("dispatch_config").select("road_distance_multiplier, stale_location_mins").maybeSingle(),
+    // The address and map point are not readable from the orders table; this returns them to the
+    // order's customer only (see migration 20261218000001_security_review.sql).
+    supabase.rpc("order_delivery_details", { p_order_id: orderId }),
   ]);
-  for (const r of [orderRes, itemsRes, codeRes, requestRes]) {
+  for (const r of [orderRes, itemsRes, codeRes, requestRes, addressRes]) {
     if (r.error) throw new Error(`Could not load order: ${r.error.message}`);
   }
   const order = orderRes.data;
@@ -55,7 +58,8 @@ export async function getOrderTracking(orderId: string, customerId: string): Pro
 
   const status = order.status as OrderStatus;
   const req = requestRes.data;
-  const destination = point(order.delivery_lat, order.delivery_lng);
+  const where = addressRes.data?.[0];
+  const destination = point(where?.delivery_lat, where?.delivery_lng);
   const pickup = point(req?.pickup_lat, req?.pickup_lng);
   const riderPosition = point(req?.rider_lat, req?.rider_lng);
   const riderName = req?.assigned_rider_name ?? order.rider_name;
@@ -79,8 +83,8 @@ export async function getOrderTracking(orderId: string, customerId: string): Pro
       total: Number(order.total),
     },
     delivery: {
-      address: [order.delivery_address, order.city].filter(Boolean).join(", "),
-      area: order.delivery_address,
+      address: [where?.delivery_address, order.city].filter(Boolean).join(", "),
+      area: where?.delivery_address ?? null,
       destination,
       pickup,
     },
