@@ -89,17 +89,64 @@ dish ids and quantities, and prices are read fresh (and re-checked at checkout).
 from `fee_configuration`, the delivery fee from `dispatch_config`); the screen shows the same delivery
 fee through `quote_delivery`, and the order is refused if the total the customer saw has changed.
 
-Payment is a separate step behind `src/lib/payments` (`PaymentProvider`). **Monnify is not connected
-yet.** Until it is, `PAYMENT_PROVIDER=test` (the default in development) confirms orders as **test
-orders**: `is_test = true`, `payment_status = 'unpaid'`, no money taken, shown as "Test order" to the
-customer and the kitchen. In production with `PAYMENT_PROVIDER` unset, checkout is switched off. The
-database also refuses test confirmations once `system_control.allow_test_payments` is false.
+Payment is a separate step behind `src/lib/payments` (`PaymentProvider`). **Monnify is built but
+switched off** until its keys are added (see "Monnify" below). Until then `PAYMENT_PROVIDER=test` (the
+default in development) confirms orders as **test orders**: `is_test = true`, `payment_status =
+'unpaid'`, no money taken, shown as "Test order" to the customer and the kitchen. In production with
+`PAYMENT_PROVIDER` unset, checkout is switched off. The database also refuses test confirmations once
+`system_control.allow_test_payments` is false.
 
-**Adding Monnify (at launch):** add `src/lib/payments/monnify.ts` implementing `PaymentProvider`
-(`start()` initialises a transaction and returns `{ kind: "redirect", url }`), return it from
-`getPaymentProvider()` for `PAYMENT_PROVIDER=monnify`, and add a webhook route that verifies Monnify's
-signature, re-queries the transaction, then calls `confirm_order_payment(order, reference, amount,
-false)` with the service-role client. Then set `allow_test_payments` to false.
+### Monnify (payments in and payouts out)
+
+Code: `src/lib/payments/monnify.ts` (sign-in, start a payment, banks, account check, transfers),
+`monnify-core.ts` (references, signature, bank matching; unit-tested in `monnify.test.ts`),
+`settle.ts` (applies Monnify's answers to the database), `payouts.ts` (`startTransfer`), and two
+routes: `/api/payments/monnify/webhook` and `/api/payments/monnify/return`. Endpoints and fields follow
+Monnify's published OpenAPI spec (`developers.monnify.com`).
+
+- **Paying.** With `PAYMENT_PROVIDER=monnify`, Place order / Book creates the `pending_payment` order
+  or booking as before, then `init-transaction` opens Monnify's payment page (card, or bank transfer,
+  whichever the customer picked; consultations offer both). The payment reference is
+  `NCO-<order id>-<random>` (`NCA-` for consultations), new for each attempt.
+- **Confirming.** Only the server confirms money. The webhook checks the `monnify-signature` header
+  (HMAC-SHA512 of the raw body with the secret key; Monnify's sandbox sends none, so there a missing
+  one is allowed, a wrong one never), then **asks Monnify for the transaction itself** and, if it is
+  `PAID` in naira, calls `confirm_order_payment` / `confirm_appointment_payment` with the amount Monnify
+  reports (the database refuses any amount other than the order total). The return page does the same
+  check straight away so the order shows as placed without waiting. Repeats are harmless.
+- **Money that can't be applied** (order cancelled or sold out first, consultation slot taken, wrong
+  amount, a second payment for the same order): `report_payment_problem` writes a `payment.problem`
+  audit row once and notifies operations admins, who refund it from Monnify's dashboard. Refunds are
+  not automatic yet.
+- **Payouts.** Approve (or Retry) in Admin > Payouts calls `startTransfer`: it matches the partner's
+  typed bank name ("GTBank") to Monnify's bank list, checks the account number with the bank, and only
+  sends if the name the bank returns agrees with the partner's account name (two shared words). If
+  any of that fails, the withdrawal is marked failed with the reason and nothing is sent. The transfer
+  reference is fixed per approval (`NCW-<withdrawal>-<approval time>`), so a double click can't pay
+  twice; Monnify's disbursement webhook (or the immediate answer) calls `complete_withdrawal`.
+  Transfers only go out when `PAYMENT_PROVIDER=monnify`.
+
+**To switch it on (kobi):**
+
+1. In Monnify's dashboard (in test mode first), Developer > API Keys:
+   copy the **API key**, **secret key** and **contract code**. Add them where the app runs (Vercel >
+   Settings > Environment Variables, server only, never `NEXT_PUBLIC_`): `MONNIFY_API_KEY`,
+   `MONNIFY_SECRET_KEY`, `MONNIFY_CONTRACT_CODE`, and `MONNIFY_BASE_URL=https://sandbox.monnify.com`
+   (live: `https://api.monnify.com`). For payouts also `MONNIFY_WALLET_ACCOUNT_NUMBER` (the Monnify
+   wallet that pays partners). Optionally `APP_URL=https://<your domain>` for the return link.
+2. Developer > Webhook URLs: set **Transaction completion** and **Disbursement** to
+   `https://<your domain>/api/payments/monnify/webhook`.
+3. Payouts: ask Monnify to enable transfers (they need business documents) and to **turn off OTP for
+   API transfers**; with OTP on, each transfer waits for a code emailed to the account owner and the
+   app shows that message. Live transfers also need the server's IP whitelisted with Monnify.
+4. Set `PAYMENT_PROVIDER=monnify` and redeploy. If any `MONNIFY_*` key is missing, checkout switches
+   off rather than falling back to test.
+5. Try a sandbox order and a sandbox consultation (Monnify's docs list test cards; card `4111 1111 1111
+   1111` needs no OTP), and approve a small sandbox withdrawal.
+6. Before launch: switch to live keys and `MONNIFY_BASE_URL=https://api.monnify.com`, then turn off test
+   orders: `update public.system_control set allow_test_payments = false;`.
+
+`supabase/tests/monnify_check.sql` checks `report_payment_problem` (ends with `MONNIFY CHECK PASSED`).
 
 `supabase/tests/checkout_check.sql` checks checkout the same way as the access-rule check below
 (rolled back, ends with `CHECKOUT CHECK PASSED (n checks)`).
@@ -324,9 +371,9 @@ plus `/admin/audit-log/export` for CSV), `/admin/customers` (operations and supp
   earning; one open request per role. Finance reviews with `admin_review_withdrawal`: approve, hold
   (needs a note), release a hold, retry a failed transfer. Nobody can approve their own request, and
   a request is only approvable while its ledger entries still add up ("Matches earnings"). Approved
-  withdrawals wait as "Sending" until Monnify transfers exist: at launch `src/lib/payments/payouts.ts`
-  sends the transfer and the webhook calls `complete_withdrawal` (service role), which marks the
-  ledger entries paid. The partner apps' Withdraw button is still off until then.
+  withdrawals are sent by `src/lib/payments/payouts.ts` through Monnify (see "Monnify"); until it is
+  switched on they wait as "Sending". The webhook calls `complete_withdrawal` (service role), which
+  marks the ledger entries paid. The partner apps' Withdraw button is still off until then.
 - **Audit log.** `private.write_audit` records the admin's id and email. Every payout step, customer
   suspension, settings change (also direct table edits, by trigger), admin team change and CSV export
   is logged; released earnings are logged as System rows.
