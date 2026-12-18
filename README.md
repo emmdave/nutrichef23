@@ -389,6 +389,33 @@ plus `/admin/audit-log/export` for CSV), `/admin/customers` (operations and supp
 `supabase/tests/admin_money_records_check.sql` checks this (ends with
 `ADMIN MONEY RECORDS CHECK PASSED (n checks)`). `/design/admin-records` previews the four screens.
 
+### Nutri (AI food assistant)
+
+`/nutri` (welcome, questions), `/nutri/scan` (calorie scan from a photo) and `/nutri/plan` (meal plan
+for today or the week). Nutri calls Claude through `src/lib/nutri/ai.ts` (server only, structured
+JSON replies). Set `ANTHROPIC_API_KEY` in `.env.local` (Claude Console > API keys); `NUTRI_MODEL`
+optionally changes the model (default `claude-opus-5-5`). Without a key Nutri says it isn't set up yet.
+
+- **Daily limit.** Each question, photo scan or new plan uses one turn. The limit is the
+  `nutri_config` row (`daily_limit`, default 30; `enabled` switches Nutri off). Change it in the
+  Supabase table editor; the change is audit-logged. `nutri_take_turn` counts turns per Lagos day in
+  one statement; a failed AI call gives the turn back (`nutri_give_back`, server key only). Swap uses
+  no turn.
+- **Safety.** Nutri gives general guidance only. Health conditions, pregnancy, medicines or signs of
+  disordered eating get general tips plus a "book a dietitian" card. The AI flags these, and
+  `mentionsHealthCondition` checks the customer's own words too, so the card shows even if the AI
+  forgets. Urgent words (chest pain, self-harm...) show a "call 112" note. People with a blood sugar
+  or heart goal get no calorie target and see the dietitian card on every Nutri screen.
+- **Privacy.** Chat (`assistant_messages`, written with the server key only), scans and plans are
+  owner-only: no admin, support or dietitian reads them. Food photos are not stored: they're sent to
+  Claude for the estimate and dropped.
+- **Meal plans** use only available dishes from verified chefs and Fruit & Blend vendors, minus
+  foods the customer avoids; calories and prices come from the menu, not the AI. Each meal has an
+  Order button to its kitchen (one kitchen per cart), and up to 2 alternatives for Swap.
+
+`supabase/tests/nutri_check.sql` checks the limit and privacy (ends with
+`NUTRI CHECK PASSED (n checks)`). `/design/nutri` previews the screens without calling the AI.
+
 ### Tests
 
 `npm test` runs the unit tests (redirect safety, landing app, admin section access, phone parsing,
@@ -397,7 +424,8 @@ delivery-code results, dietitian goal filters, consultation times and labels, ca
 delete-account confirmation, onboarding and partner application checks, chef order timing, earnings,
 document expiry, opening hours and dish checks, rider offer countdown, trip steps, rider pay, hours
 online and weekly totals, custom blends and blend cart lines, stock levels and the vendor forms, dietitian session timing,
-calendar weeks, patient lists, availability and meal plan forms and contact-detail checks).
+calendar weeks, patient lists, availability and meal plan forms and contact-detail checks, Nutri
+safety words, calorie targets, scan and meal plan clean-up).
 
 ## Database rules
 

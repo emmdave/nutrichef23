@@ -78,8 +78,8 @@ async function Profile() {
         <Section title="My health">
           <ListGroup>
             <ListRow href="/profile/health" leading={<Tile Icon={HeartPulse} />} title="Health goals" subtitle="Goals and foods you avoid" />
-            <ListRow href="/nutri" leading={<Tile Icon={CalendarDays} />} title="Meal plan" />
-            <ListRow href="/nutri" leading={<Tile Icon={ScanLine} />} title="Calorie scans" />
+            <ListRow href="/nutri/plan" leading={<Tile Icon={CalendarDays} />} title="Meal plan" />
+            <ListRow href="/nutri/scan" leading={<Tile Icon={ScanLine} />} title="Calorie scans" />
             <ListRow href="/appointments" leading={<Tile Icon={CalendarCheck} />} title="Appointments" />
           </ListGroup>
         </Section>

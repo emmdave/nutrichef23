@@ -206,7 +206,9 @@ export type Database = {
         Row: {
           content: string
           created_at: string
+          data: NonNullable<Json>
           id: string
+          kind: string
           referred_to_dietitian: boolean
           role: string
           user_id: string
@@ -215,7 +217,9 @@ export type Database = {
         Insert: {
           content: string
           created_at?: string
+          data?: NonNullable<Json>
           id?: string
+          kind?: string
           referred_to_dietitian?: boolean
           role: string
           user_id: string
@@ -223,7 +227,9 @@ export type Database = {
         Update: {
           content?: string
           created_at?: string
+          data?: NonNullable<Json>
           id?: string
+          kind?: string
           referred_to_dietitian?: boolean
           role?: string
           user_id?: string
@@ -695,6 +701,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_problems_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -1209,13 +1222,16 @@ export type Database = {
         Row: {
           confidence: string | null
           created_at: string
+          description: string | null
           id: string
           image_path: string | null
           items: NonNullable<Json>
+          logged_at: string | null
           note: string | null
           shared_at: string | null
           shared_with_dietitian_profile_id: string | null
           status: string
+          tip: string | null
           total_calories: number | null
           total_carbs: number | null
           total_fat: number | null
@@ -1226,13 +1242,16 @@ export type Database = {
         Insert: {
           confidence?: string | null
           created_at?: string
+          description?: string | null
           id?: string
           image_path?: string | null
           items?: NonNullable<Json>
+          logged_at?: string | null
           note?: string | null
           shared_at?: string | null
           shared_with_dietitian_profile_id?: string | null
           status?: string
+          tip?: string | null
           total_calories?: number | null
           total_carbs?: number | null
           total_fat?: number | null
@@ -1242,13 +1261,16 @@ export type Database = {
         Update: {
           confidence?: string | null
           created_at?: string
+          description?: string | null
           id?: string
           image_path?: string | null
           items?: NonNullable<Json>
+          logged_at?: string | null
           note?: string | null
           shared_at?: string | null
           shared_with_dietitian_profile_id?: string | null
           status?: string
+          tip?: string | null
           total_calories?: number | null
           total_carbs?: number | null
           total_fat?: number | null
@@ -1708,6 +1730,55 @@ export type Database = {
           },
         ]
       }
+      nutri_config: {
+        Row: {
+          daily_limit: number
+          enabled: boolean
+          id: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          daily_limit?: number
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+        }
+        Update: {
+          daily_limit?: number
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      nutri_usage: {
+        Row: {
+          day: string
+          used: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          used?: number
+          user_id: string
+        }
+        Update: {
+          day?: string
+          used?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nutri_usage_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_delivery_codes: {
         Row: {
           attempts: number
@@ -1830,6 +1901,9 @@ export type Database = {
       orders: {
         Row: {
           accepted_at: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           checkout_reference: string
           chef_profile_id: string | null
           city: string | null
@@ -1837,9 +1911,6 @@ export type Database = {
           customer_id: string
           customer_note: string | null
           decline_reason: string | null
-          cancel_reason: string | null
-          cancelled_at: string | null
-          cancelled_by: string | null
           delivery_address: string | null
           delivery_area: string | null
           delivery_fee: number
@@ -1885,15 +1956,15 @@ export type Database = {
         ComputedFields: never
         Insert: {
           accepted_at?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           checkout_reference: string
           chef_profile_id?: string | null
           city?: string | null
           created_at?: string
           customer_id: string
           customer_note?: string | null
-          cancel_reason?: string | null
-          cancelled_at?: string | null
-          cancelled_by?: string | null
           decline_reason?: string | null
           delivery_address?: string | null
           delivery_area?: never
@@ -1939,15 +2010,15 @@ export type Database = {
         }
         Update: {
           accepted_at?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           checkout_reference?: string
           chef_profile_id?: string | null
           city?: string | null
           created_at?: string
           customer_id?: string
           customer_note?: string | null
-          cancel_reason?: string | null
-          cancelled_at?: string | null
-          cancelled_by?: string | null
           decline_reason?: string | null
           delivery_address?: string | null
           delivery_area?: never
@@ -1992,6 +2063,13 @@ export type Database = {
           vendor_type?: Database["public"]["Enums"]["vendor_type"]
         }
         Relationships: [
+          {
+            foreignKeyName: "orders_cancelled_by_fkey"
+            columns: ["cancelled_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "orders_chef_profile_id_fkey"
             columns: ["chef_profile_id"]
@@ -2789,38 +2867,14 @@ export type Database = {
       admin_attention_orders: {
         Args: { p_limit?: number }
         Returns: {
-          detail: string | null
+          detail: string
           issue: string
-          kitchen: string | null
+          kitchen: string
           order_id: string
           order_number: string
-          problem_id: string | null
+          problem_id: string
           since: string
         }[]
-      }
-      admin_cancel_order: {
-        Args: { p_order_id: string; p_reason: string }
-        Returns: string
-      }
-      admin_document_path: {
-        Args: { p_application_id?: string; p_document_id?: string; p_path?: string }
-        Returns: string
-      }
-      admin_nav_counts: { Args: Record<PropertyKey, never>; Returns: Json }
-      admin_overview: { Args: { p_from: string; p_to: string }; Returns: Json }
-      admin_resolve_problem: { Args: { p_problem_id: string }; Returns: undefined }
-      admin_review_application: {
-        Args: {
-          p_application_id: string
-          p_checked?: string[]
-          p_decision: string
-          p_note?: string
-        }
-        Returns: string
-      }
-      admin_review_document: {
-        Args: { p_approve: boolean; p_document_id: string; p_note?: string }
-        Returns: string
       }
       admin_audit_entries: {
         Args: {
@@ -2844,6 +2898,10 @@ export type Database = {
           total_count: number
         }[]
       }
+      admin_cancel_order: {
+        Args: { p_order_id: string; p_reason: string }
+        Returns: string
+      }
       admin_customer_detail: { Args: { p_id: string }; Returns: Json }
       admin_customer_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_customers: {
@@ -2862,6 +2920,14 @@ export type Database = {
           total_count: number
         }[]
       }
+      admin_document_path: {
+        Args: {
+          p_application_id?: string
+          p_document_id?: string
+          p_path?: string
+        }
+        Returns: string
+      }
       admin_grant_admin: {
         Args: {
           p_email: string
@@ -2873,6 +2939,8 @@ export type Database = {
         Args: { p_filters: Json; p_rows: number }
         Returns: undefined
       }
+      admin_nav_counts: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_overview: { Args: { p_from: string; p_to: string }; Returns: Json }
       admin_payout_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_payouts: {
         Args: { p_tab: string }
@@ -2898,6 +2966,23 @@ export type Database = {
         }[]
       }
       admin_remove_admin: { Args: { p_user_id: string }; Returns: undefined }
+      admin_resolve_problem: {
+        Args: { p_problem_id: string }
+        Returns: undefined
+      }
+      admin_review_application: {
+        Args: {
+          p_application_id: string
+          p_checked?: string[]
+          p_decision: string
+          p_note?: string
+        }
+        Returns: string
+      }
+      admin_review_document: {
+        Args: { p_approve: boolean; p_document_id: string; p_note?: string }
+        Returns: string
+      }
       admin_review_withdrawal: {
         Args: { p_action: string; p_id: string; p_note?: string }
         Returns: string
@@ -3000,6 +3085,16 @@ export type Database = {
           recommendations: string
         }[]
       }
+      nutri_give_back: { Args: { p_user: string }; Returns: undefined }
+      nutri_status: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          daily_limit: number
+          enabled: boolean
+          used: number
+        }[]
+      }
+      nutri_take_turn: { Args: Record<PropertyKey, never>; Returns: number }
       order_delivery_details: {
         Args: { p_order_id: string }
         Returns: {
