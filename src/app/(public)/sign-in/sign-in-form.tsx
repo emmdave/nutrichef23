@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { ChevronLeft, LoaderCircle, Mail, Phone } from "lucide-react";
 import Link from "next/link";
@@ -24,7 +24,7 @@ function friendlyError(error: AuthError): string {
   return "Something went wrong on our side. Please try again.";
 }
 
-export function SignInForm({ methods }: { methods: SignInMethod[] }) {
+export function SignInForm({ methods, extra }: { methods: SignInMethod[]; extra?: ReactNode }) {
   const searchParams = useSearchParams();
   const next = safeNextPath(searchParams.get("next"));
   const isNew = searchParams.get("new") === "1";
@@ -284,6 +284,8 @@ export function SignInForm({ methods }: { methods: SignInMethod[] }) {
           </div>
         </>
       ) : null}
+
+      {extra}
 
       <p className="mt-auto pt-10 text-center text-xs text-muted">
         By continuing you agree to our{" "}

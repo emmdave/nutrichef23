@@ -491,3 +491,22 @@ Migration `20261218000003_privacy_decisions.sql` (kobi's choices, applied to dev
 
 `supabase/tests/security_review_check.sql` checks this (rolled back, ends with
 `SECURITY REVIEW CHECK PASSED (37 checks)`). The full findings are in the "NutriChef security review" doc.
+
+## Preview deployment (dev database, test payments)
+
+Branch `claude/project-thread-4d3gpm` combines PRs 15 to 20 for trying the whole app before Monnify.
+On Vercel set these environment variables for **Preview** only:
+
+| Name | Value |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://lkxpbjbccjfavatngbgu.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase > Project Settings > API Keys > Publishable key |
+| `SUPABASE_SECRET_KEY` | Supabase > Project Settings > API Keys > Secret key |
+| `NEXT_PUBLIC_SIGN_IN_METHODS` | `email` |
+| `PAYMENT_PROVIDER` | `test` (no money taken; orders saved as test orders) |
+| `TEST_SIGN_IN` | `true` (shows the "Test accounts" box on the sign-in screen) |
+| `ANTHROPIC_API_KEY` | optional; without it Nutri says it isn't set up yet |
+
+Test accounts come from `supabase/seed/test_accounts.sql` (dev only; one per role, each
+professional with its own verified listing). Remove them with `supabase/seed/remove_test_accounts.sql`.
+Never set `TEST_SIGN_IN` or run either seed on production.
