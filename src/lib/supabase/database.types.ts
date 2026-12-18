@@ -3040,6 +3040,16 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: undefined
       }
+      report_payment_problem: {
+        Args: {
+          p_amount?: number
+          p_kind: string
+          p_reason: string
+          p_reference: string
+          p_target_id: string
+        }
+        Returns: boolean
+      }
       request_withdrawal: { Args: { p_subject_type: string }; Returns: string }
       rider_busy_area: {
         Args: Record<PropertyKey, never>

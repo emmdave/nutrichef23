@@ -168,6 +168,8 @@ const BOOKING_ERRORS = {
   test_payments_off: "Payments aren't switched on yet, so consultations can't be booked.",
   appointment_not_pending: "This booking has already been handled.",
   amount_mismatch: "The amount didn't match the booking. Please try again.",
+  payment_start_failed: "We couldn't open the payment page. Please try again in a moment.",
+  payments_unavailable: "Payments aren't switched on yet, so consultations can't be booked.",
 } as const;
 
 export type BookingErrorCode = keyof typeof BOOKING_ERRORS;
