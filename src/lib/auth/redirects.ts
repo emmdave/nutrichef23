@@ -1,7 +1,8 @@
 import { ROLE_INFO, roleForPath, type AppRole } from "@/lib/roles";
 
-// Paths a signed-out visitor may open. Everything else sends them to sign in.
-export const PUBLIC_PATHS = ["/welcome", "/sign-in", "/auth", "/legal"];
+// Paths a signed-out visitor may open. Everything else sends them to sign in. Monnify's webhook
+// calls in without a session; it checks Monnify's signature and re-asks Monnify itself.
+export const PUBLIC_PATHS = ["/welcome", "/sign-in", "/auth", "/legal", "/api/payments/monnify/webhook"];
 
 export function isPublicPath(path: string): boolean {
   return PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));

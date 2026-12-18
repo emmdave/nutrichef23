@@ -79,6 +79,8 @@ const MESSAGES: Record<string, string> = {
   ingredients_short: "The shop doesn't have enough of one ingredient for all of this. Lower a quantity or change a blend, then try again.",
   out_of_stock: "A dish sold out just as you ordered. Your order wasn't sent; please check your cart.",
   test_payments_off: "Test orders are switched off. Payments aren't available yet.",
+  payment_start_failed: "We couldn't open the payment page. Your order is saved; please try again in a moment.",
+  payments_unavailable: "Online payments aren't switched on yet, so orders can't be placed.",
 };
 
 /** A sentence for an error code raised by the checkout database functions, or a general one. */
