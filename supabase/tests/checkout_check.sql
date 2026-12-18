@@ -55,7 +55,9 @@ begin
   select * into r from public.place_order(v_addr, v_ref, 'card', null, '  extra pepper  ', 16400);
   checks := checks + 1;
   if not r.is_new or r.total <> 16400 then raise exception 'FAIL: total should be 14,900 + 500 + 1,000 = 16,400, got %', r.total; end if;
+  reset role; -- reads every column, phone and address included (customers use order_delivery_details)
   select * into o from public.orders where id = r.order_id;
+  set local role authenticated;
   checks := checks + 1;
   if o.status <> 'pending_payment' or o.payment_status <> 'unpaid' or o.is_test or o.delivery_fee <> 1000
      or o.service_fee <> 500 or o.provider_user_id <> u_chef or o.provider_name <> 'Chef Amara Obi'
@@ -77,7 +79,7 @@ begin
   if msg is distinct from 'too_far' then raise exception 'FAIL: Abuja address accepted (%)', msg; end if;
 
   select * into r2 from public.place_order(v_addr_near, gen_random_uuid(), 'bank_transfer', null, null, null);
-  select * into o from public.orders where id = r2.order_id; checks := checks + 1;
+  reset role; select * into o from public.orders where id = r2.order_id; set local role authenticated; checks := checks + 1;
   if o.distance_km is null or o.delivery_fee < 1000 or o.delivery_fee::int % 50 <> 0 then
     raise exception 'FAIL: distance fee wrong: % km, ₦%', o.distance_km, o.delivery_fee;
   end if;

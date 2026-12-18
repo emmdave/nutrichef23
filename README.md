@@ -393,3 +393,19 @@ after any change to policies or grants.
 6. Admin, split by sub-role.
 7. Nutri on the Claude API, with the daily limit and health questions routed to a dietitian.
 8. Switch-over: legal pages, live Monnify keys, invite users, copy reference data and photos, one real end-to-end order.
+
+## Security review (task 17)
+
+Migration `20261218000001_security_review.sql` (applied to dev 18 Dec):
+
+- A customer's phone, address, landmark, delivery notes and map point on an order are read only through
+  `order_delivery_details(order_id)`: the customer, the assigned rider while the delivery is open, and
+  operations/support admins. Pages that need a neighbourhood use `orders.delivery_area` /
+  `delivery_requests.drop_area`.
+- `chef_profiles.pickup_address/pickup_lat/pickup_lng` (a home cook's home) are not readable through the API.
+- `orders`, `delivery_requests` and `chef_profiles` grant SELECT column by column: **add any new column to
+  the grant**, or signed-in users can't read it.
+- `rls_auto_enable()` can't be called through the API.
+
+`supabase/tests/security_review_check.sql` checks this (rolled back, ends with
+`SECURITY REVIEW CHECK PASSED (32 checks)`). The full findings are in the "NutriChef security review" doc.
