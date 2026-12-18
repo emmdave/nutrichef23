@@ -112,7 +112,8 @@ async function Profile() {
         <Section title="Support & legal">
           <ListGroup>
             <ListRow href="/legal/privacy" leading={<Tile Icon={FileText} tone="neutral" />} title="Privacy policy" />
-            <ListRow href="/legal/terms" leading={<Tile Icon={FileText} tone="neutral" />} title="Terms & refund policy" />
+            <ListRow href="/legal/terms" leading={<Tile Icon={FileText} tone="neutral" />} title="Terms of use" />
+            <ListRow href="/legal/refunds" leading={<Tile Icon={FileText} tone="neutral" />} title="Refund policy" />
           </ListGroup>
         </Section>
 
