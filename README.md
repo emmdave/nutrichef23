@@ -440,3 +440,26 @@ after any change to policies or grants.
 6. Admin, split by sub-role.
 7. Nutri on the Claude API, with the daily limit and health questions routed to a dietitian.
 8. Switch-over: legal pages, live Monnify keys, invite users, copy reference data and photos, one real end-to-end order.
+
+## Security review (task 17)
+
+Migration `20261218000002_security_review.sql` (applied to dev 18 Dec):
+
+- A customer's phone, address, landmark, delivery notes and map point on an order are read only through
+  `order_delivery_details(order_id)`: the customer, the assigned rider while the delivery is open, and
+  operations/support admins. Pages that need a neighbourhood use `orders.delivery_area` /
+  `delivery_requests.drop_area`.
+- `chef_profiles.pickup_address/pickup_lat/pickup_lng` (a home cook's home) are not readable through the API.
+- `orders`, `delivery_requests` and `chef_profiles` grant SELECT column by column: **add any new column to
+  the grant**, or signed-in users can't read it.
+- `rls_auto_enable()` can't be called through the API.
+
+Migration `20261218000003_privacy_decisions.sql` (kobi's choices, applied to dev 18 Dec):
+
+- Support never reads message text in dietitian consultation chats, blocked ones included;
+  `support_blocked_messages(thread_id)` shows that a message was kept back and why, without its text.
+- `private.is_dietitian_of` counts a consultation only up to 90 days after it: after that the dietitian can't
+  write notes or plans or read shared health info until the patient books again.
+
+`supabase/tests/security_review_check.sql` checks this (rolled back, ends with
+`SECURITY REVIEW CHECK PASSED (37 checks)`). The full findings are in the "NutriChef security review" doc.

@@ -151,7 +151,7 @@ begin
   v_result := public.rider_respond_to_offer(v_dr, true);
   checks := checks + 1;
   if v_result <> 'rider_assigned' then raise exception 'FAIL: a repeated accept tap failed (%)', v_result; end if;
-  select count(*) into n from public.orders where id = v_order and recipient_phone is not null;
+  select count(*) into n from public.order_delivery_details(v_order) where recipient_phone is not null;
   checks := checks + 1;
   if n <> 1 then raise exception 'FAIL: the assigned rider cannot read the order'; end if;
   select count(*) into n from public.order_delivery_codes where order_id = v_order;
