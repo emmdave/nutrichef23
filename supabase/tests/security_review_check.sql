@@ -25,8 +25,10 @@ declare
 begin
   -- Grants on the API roles --------------------------------------------------------------------
   checks := checks + 1;
-  if has_function_privilege('anon', 'public.rls_auto_enable()', 'execute')
-     or has_function_privilege('authenticated', 'public.rls_auto_enable()', 'execute') then
+  -- Only hosted projects have this function.
+  if to_regprocedure('public.rls_auto_enable()') is not null
+     and (has_function_privilege('anon', to_regprocedure('public.rls_auto_enable()'), 'execute')
+          or has_function_privilege('authenticated', to_regprocedure('public.rls_auto_enable()'), 'execute')) then
     raise exception 'FAIL: rls_auto_enable can still be called through the API';
   end if;
   checks := checks + 1;
@@ -92,6 +94,24 @@ begin
   if (select delivery_area from public.orders where id = v_order) is distinct from 'Ikate' then
     raise exception 'FAIL: orders.delivery_area was not filled in';
   end if;
+  -- Checkout saves the street line and the area (city) separately.
+  insert into public.orders (order_number, checkout_reference, customer_id, chef_profile_id, provider_user_id, provider_name,
+      status, subtotal, service_fee, delivery_fee, total, is_test, delivery_address, city)
+    values ('NC-SR-2', gen_random_uuid()::text, u_customer, v_chef, u_chef, 'Amara''s Kitchen', 'paid',
+      4500, 500, 1000, 6000, true, '12 Test Street', 'Lekki Phase 1') returning delivery_area into t;
+  checks := checks + 1;
+  if t is distinct from 'Lekki Phase 1' then
+    raise exception 'FAIL: orders.delivery_area ignores the area typed at checkout (got %)', t;
+  end if;
+  insert into public.delivery_requests (order_id, order_number, customer_id, provider_user_id, provider_name, delivery_address, city, status)
+    select id, order_number, customer_id, provider_user_id, provider_name, delivery_address, city, 'finding_rider' from public.orders where order_number = 'NC-SR-2'
+    returning drop_area into t;
+  checks := checks + 1;
+  if t is distinct from 'Lekki Phase 1' then
+    raise exception 'FAIL: delivery_requests.drop_area ignores the area typed at checkout (got %)', t;
+  end if;
+  delete from public.delivery_requests where order_number = 'NC-SR-2';
+  delete from public.orders where order_number = 'NC-SR-2';
 
   -- Signed out: no home-cook address -------------------------------------------------------------
   perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);

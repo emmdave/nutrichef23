@@ -490,7 +490,7 @@ Migration `20261218000003_privacy_decisions.sql` (kobi's choices, applied to dev
   write notes or plans or read shared health info until the patient books again.
 
 `supabase/tests/security_review_check.sql` checks this (rolled back, ends with
-`SECURITY REVIEW CHECK PASSED (37 checks)`). The full findings are in the "NutriChef security review" doc.
+`SECURITY REVIEW CHECK PASSED (39 checks)`). The full findings are in the "NutriChef security review" doc.
 
 ## Preview deployment (dev database, test payments)
 

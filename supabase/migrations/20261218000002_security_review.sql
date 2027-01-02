@@ -21,7 +21,12 @@
 -- the grant below.
 
 -- 1. rls_auto_enable ---------------------------------------------------------------------------------
-revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+-- Only hosted projects have it; a local or brand new database may not.
+do $$ begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+  end if;
+end $$;
 
 -- 2. Customer delivery details ------------------------------------------------------------------------
 
